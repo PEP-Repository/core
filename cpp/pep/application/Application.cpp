@@ -262,12 +262,6 @@ void Application::initializeLoggingOnce() {
     }
 
     Logging::Initialize(logging);
-
-    // Only log this after initializing logging (otherwise style is inconsistent etc.)
-    if (userProvidedConsoleLevel && userProvidedConsoleLevel < Logging::compiledMinimumSeverity) {
-      PEP_LOG(LogTag, Severity::Warning)
-        << "Logs with severity below <" << Logging::FormatSeverity(Logging::compiledMinimumSeverity) << "> are not enabled for this build";
-    }
   }
 
   showVersionInfo_ = !values.has("suppress-version-info");

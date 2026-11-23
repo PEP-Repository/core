@@ -68,8 +68,6 @@ using namespace std::ranges;
 
 namespace pep {
 
-const Severity Logging::compiledMinimumSeverity = Severity::PEP_COMPILED_MIN_LOG_SEVERITY;
-
 namespace {
 
 // Initialise a global logger called 'logger'
