@@ -80,6 +80,15 @@ Open the generated `pep.sln` file in Visual Studio and build the solution.
 
 All projects have a dependency on `ZERO_CHECK`, which updates affected project file(s) when the corresponding `CMakeLists.txt` has changed. The project will then be built using the updated project file, but Visual Studio won't prompt to reload affected project(s) until after the build has been completed. This will make it look like the build was based on outdated project file(s), but it's only the GUI that's lagging behind: your project outputs are up-to-date and you don't need to build again.
 
+### Faster builds
+
+The generated projects are already set up for fast Debug builds: for example, they precompile common third-party headers (CMake option `PEP_PRECOMPILE_HEADERS`, on by default with MSVC). Some settings of Visual Studio and of your machine also matter:
+
+- Build only what you're working on. Building the solution builds and links all executables, including some 25 unit test programs. Instead, build just the selected project (*Build > Build* followed by its name), or enable *Tools > Options > Projects and Solutions > Build and Run > Only build startup projects and dependencies on Run*, so that starting the debugger builds only what it runs.
+- With precompiled headers, each concurrent compiler process uses about 1 GB of memory. On a machine with 24 logical processors and 32 GB of RAM, a clean build uses all memory, but it is still fastest with Visual Studio's default settings. If your machine becomes unresponsive while building, lower *Tools > Options > Projects and Solutions > VC++ Project Settings > Maximum concurrent C++ compilations*.
+- Real-time virus scanning slows down builds: Windows Defender uses about half a processor core during a build. If your organization allows it, exclude the build directory and the Conan cache (`%USERPROFILE%\.conan2`) from scanning, or put them on a [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/), which uses a faster scanning mode.
+- If you use TortoiseGit, exclude the build directory from its status cache (*TortoiseGit Settings > Icon Overlays > Exclude paths*), since the build directory is inside the repository's working tree.
+
 ## Run
 
 The `pepAssessor` project is the Windows client you'll probably want to run, so set it as your startup project. To allow debugging of the entire system, you'll want to run the various services from the debugger as well. This requires generation of the build system (as described under the `Prepare` header) for the `local` infrastructure. Then:
