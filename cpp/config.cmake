@@ -105,6 +105,14 @@ if(MSVC)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /D_SILENCE_FPOS_SEEKPOS_DEPRECATION_WARNING")
 endif()
 
+# Static (and object) libraries don't need the libraries they link to, to be built before them: only executables and
+# shared libraries do. Without this, MSBuild (the Visual Studio generator) builds our static libraries one after the other,
+# since it only starts building a project when all projects that it references are completely built.
+# CMake keeps dependencies that are needed, e.g. on libraries that generate sources (pepProtolib) or have build events.
+# See https://cmake.org/cmake/help/latest/prop_tgt/OPTIMIZE_DEPENDENCIES.html.
+# Measured for a clean Debug build with Visual Studio: 406 -> 363 s. Ninja doesn't build libraries in this order anyway.
+set(CMAKE_OPTIMIZE_DEPENDENCIES ON)
+
 option(WITH_TESTS "Build tests" ON)
 if(NOT WITH_TESTS)
   message(STATUS "WITH_TESTS=${WITH_TESTS}")
