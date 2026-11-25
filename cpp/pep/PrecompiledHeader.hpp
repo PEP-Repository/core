@@ -75,4 +75,21 @@
 #include <Messages.pb.h>
 #endif
 
+// MSVC also stores template instantiations in the PCH, so that sources don't have to repeat them. This (unused) function
+// instantiates what Boost.Asio needs to convert an io_context's executor to any_io_executor, e.g. for a steady_timer.
+// That costs about 0.25 s in each of the many sources that (indirectly) include such a timer otherwise.
+// Measured on pepcli's sources with cl's /d1reportTime and /Bt+: they compile 5% faster with it, and the PCH grows 3%.
+// Instantiating other common templates (e.g. RxCpp's observable<std::string>) gained little more for a larger PCH.
+#if defined(_MSC_VER) && !defined(__clang__) && __has_include(<boost/version.hpp>)
+namespace pep_precompiled_instantiations {
+inline void Asio(boost::asio::io_context& context) {
+  boost::asio::any_io_executor executor = context.get_executor();
+  boost::asio::any_io_executor tracked = boost::asio::require(context.get_executor(), boost::asio::execution::outstanding_work.tracked);
+  boost::asio::steady_timer timer(context);
+  timer.expires_after(std::chrono::seconds(1));
+  timer.cancel();
+}
+}
+#endif
+
 // NOLINTEND(misc-include-cleaner)
