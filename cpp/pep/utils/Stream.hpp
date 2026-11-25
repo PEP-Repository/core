@@ -4,6 +4,7 @@
 
 #include <ios>
 #include <streambuf>
+#include <string_view>
 
 #ifdef _WIN32
 # include <cstdio>
@@ -71,6 +72,21 @@ public:
 
   HashingIStreamBuf(const HashingIStreamBuf&) = delete;
   HashingIStreamBuf& operator=(const HashingIStreamBuf&) = delete;
+};
+
+
+/// Read-only (and seekable) stream buffer over characters in memory, which must outlive this object.
+/// Similar to C++23's std::spanbuf, which isn't available in all standard libraries we use (e.g. libc++).
+class ViewIStreamBuf : public std::streambuf {
+protected:
+  pos_type seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) override;
+  pos_type seekpos(pos_type pos, std::ios_base::openmode which) override;
+
+public:
+  explicit ViewIStreamBuf(std::string_view view);
+
+  ViewIStreamBuf(const ViewIStreamBuf&) = delete;
+  ViewIStreamBuf& operator=(const ViewIStreamBuf&) = delete;
 };
 
 } // namespace pep
