@@ -113,6 +113,14 @@ endif()
 # Measured for a clean Debug build with Visual Studio: 406 -> 363 s. Ninja doesn't build libraries in this order anyway.
 set(CMAKE_OPTIMIZE_DEPENDENCIES ON)
 
+if(MSVC AND NOT DEFINED CMAKE_MSVC_DEBUG_INFORMATION_FORMAT)
+  # Put debug information in the object files (/Z7), instead of in one PDB per target that all compiler processes of that target
+  # write to via mspdbsrv.exe (/Zi, CMake's default). The linker still creates a PDB for each executable.
+  # This is needed to share a precompiled header between targets efficiently (see PEP_PRECOMPILE_HEADERS in pep/CMakeLists.txt):
+  # with /Zi, CMake adds a build event to each target to copy the PDB of the PCH, which also defeats CMAKE_OPTIMIZE_DEPENDENCIES.
+  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+endif()
+
 option(WITH_TESTS "Build tests" ON)
 if(NOT WITH_TESTS)
   message(STATUS "WITH_TESTS=${WITH_TESTS}")
