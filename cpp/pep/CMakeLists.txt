@@ -692,6 +692,9 @@ if(PEP_PRECOMPILE_HEADERS)
     elseif(target STREQUAL "${PROJECT_NAME}Utilslib" OR "${PROJECT_NAME}Utilslib" IN_LIST libs)
       # Only targets that link Boost (via Utilslib) have the compile definitions that Boost adds to the PCH target
       target_precompile_headers(${target} REUSE_FROM ${pch_target})
+      # MSVC also requires all compile definitions of the PCH target (C4651), including the usage requirements of the
+      # libraries it links, e.g. PROTOBUF_USE_DLLS if Protobuf is a shared library, even if this target doesn't use them
+      target_compile_definitions(${target} PRIVATE "$<TARGET_PROPERTY:${pch_target},COMPILE_DEFINITIONS>")
     endif()
   endforeach()
 endif()
