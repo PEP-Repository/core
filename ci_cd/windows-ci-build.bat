@@ -69,6 +69,11 @@ if [%WhatToBuild%] == [wixlib] (
   goto :Invocation
 )
 
+REM Precompiled headers (PEP_PRECOMPILE_HEADERS, on by default with MSVC, see cpp/pep/CMakeLists.txt) cost about 0.5 GiB of memory
+REM  per concurrent compiler process in Debug, which windows-build-parallelism.ps1 doesn't account for yet.
+REM  So CI doesn't use them until that has been measured on the runners.
+set PEP_CMAKE_DEFINES=%PEP_CMAKE_DEFINES% -DPEP_PRECOMPILE_HEADERS=OFF
+
 if [%BuildType%] == [] (
   SET BuildType=Release
 )
