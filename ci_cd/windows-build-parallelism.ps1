@@ -26,9 +26,11 @@ $ErrorActionPreference = 'Stop'
 #  0.63 GiB at -j 78 and 0.78 GiB at -j 39 for all-targets Debug, and 0.51 and 0.58 GiB for the
 #  windows-client targets in Release. Without precompiled headers: 0.47 and 0.31 GiB at -j 78.
 # With Ninja, this limit applies to each CI job separately, and windows-client and windows-debug can run at the same time.
-#  2 GiB leaves room for both: with precompiled headers few compiles run concurrently anyway (on average 44 of 78 in
-#  Debug), so halving the parallelism barely changed build times (Debug 128 -> 132 s, windows-client 82 -> 75 s)
-#  but roughly halved peak memory.
+#  With precompiled headers at -j 78, both together could need about 101 GB if their peaks coincide (estimated from the
+#  measured memory use of each). 2 GiB (-j 39 there) leaves room for both:
+#  with precompiled headers few compiles run concurrently anyway (on average 44 of 78 in Debug), so
+#  halving the parallelism barely changed build times (Debug 128 -> 132 s, windows-client 82 -> 75 s) but cut each
+#  job's peak memory by about 40%.
 $MemoryPerCompileGiB = if ($env:PEP_MEMORY_PER_COMPILE_GIB) { [double]$env:PEP_MEMORY_PER_COMPILE_GIB } else { 2 }
 
 # Upper bound for the number of projects that MSBuild builds concurrently (-maxCpuCount).
