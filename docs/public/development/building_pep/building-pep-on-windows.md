@@ -87,7 +87,6 @@ The generated projects are already set up for fast Debug builds: for example, th
 - Build only what you're working on. Building the solution builds and links all executables, including some 25 unit test programs. Instead, build just the selected project (*Build > Build* followed by its name), or enable *Tools > Options > Projects and Solutions > Build and Run > Only build startup projects and dependencies on Run*, so that starting the debugger builds only what it runs.
 - With precompiled headers, each concurrent compiler process uses about 1 GB of memory. On a machine with 24 logical processors and 32 GB of RAM, a clean build uses all memory, but it is still fastest with Visual Studio's default settings. If your machine becomes unresponsive while building, lower *Tools > Options > Projects and Solutions > VC++ Project Settings > Maximum concurrent C++ compilations*.
 - Real-time virus scanning slows down builds: Windows Defender uses about half a processor core during a build. If your organization allows it, exclude the build directory and the Conan cache (`%USERPROFILE%\.conan2`) from scanning, or put them on a [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/), which uses a faster scanning mode.
-- If you use TortoiseGit, exclude the build directory from its status cache (*TortoiseGit Settings > Icon Overlays > Exclude paths*), since the build directory is inside the repository's working tree.
 
 ## Run
 

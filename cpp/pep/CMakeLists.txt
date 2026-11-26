@@ -618,14 +618,14 @@ endforeach()
 # mostly in the standard library, Boost, Protobuf and RxCpp. So we can precompile those (see PrecompiledHeader.hpp).
 # Measured for a Debug build (Ryzen 5900X, 24 parallel compiles): clean build 318 -> 220 s with Visual Studio (MSBuild),
 # and 317 -> 217 s with Ninja; rebuilding after an edit of cli/Ping.cpp 23 -> 14 s and 15 -> 8 s respectively.
-# It costs memory though: each compiler process maps the whole PCH (about 0.5 GB in Debug), so the Windows CI build turns it off.
+# It costs memory though: each compiler process maps the whole PCH (about 0.5 GB in Debug).
 # Builds without it (e.g. on Linux) also check that sources #include what they use.
 if(MSVC)
   set(precompile_headers_default ON)
 else()
   set(precompile_headers_default OFF)
 endif()
-option(PEP_PRECOMPILE_HEADERS "Precompile common third-party headers (see cpp/pep/PrecompiledHeader.hpp)" ${precompile_headers_default})
+option(PEP_PRECOMPILE_HEADERS "Precompile common third-party headers" ${precompile_headers_default})
 if(PEP_PRECOMPILE_HEADERS)
   # All our targets reuse a single PCH. A PCH per target is much slower: with MSVC each one is hundreds of MB,
   # which all targets compiling in parallel then have to write and read.

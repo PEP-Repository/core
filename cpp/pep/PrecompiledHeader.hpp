@@ -5,7 +5,7 @@
 //  - Only include standard and third-party headers that are stable and that many of our sources (indirectly) include.
 //    Do not add PEP headers (except generated ones that rarely change), since changing them would rebuild everything.
 //  - Only include headers that all our targets may use: e.g. not gtest, which only test targets link to.
-// Sources must still #include what they use: builds without PCH (e.g. on Linux, or with PEP_PRECOMPILE_HEADERS=OFF) check that.
+// Sources must still #include what they use: builds without PCH (with PEP_PRECOMPILE_HEADERS=OFF) check that.
 // NOLINTBEGIN(misc-include-cleaner)
 #pragma once
 
