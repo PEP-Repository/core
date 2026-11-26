@@ -20,10 +20,16 @@
 
 $ErrorActionPreference = 'Stop'
 
-# Estimate of the peak memory use per concurrent compiler process for our code base, including a share
-#  of the linkers and MSBuild nodes running at the same time. Measured (Nov 2026, all-targets): the whole build
-#  peaked at 0.5-0.6 GiB per concurrent compiler process, in both Release and Debug. 1 GiB leaves some headroom.
-$MemoryPerCompileGiB = if ($env:PEP_MEMORY_PER_COMPILE_GIB) { [double]$env:PEP_MEMORY_PER_COMPILE_GIB } else { 1 }
+# Estimate of the peak memory use per concurrent compiler process for our code base, including a share of the
+#  linkers (and MSBuild nodes, if used) running at the same time. Measured on pep-build9 (Nov 2026, Ninja; peak commit
+#  of the whole build divided by -j). With precompiled headers (PEP_PRECOMPILE_HEADERS, on by default with MSVC):
+#  0.63 GiB at -j 78 and 0.78 GiB at -j 39 for all-targets Debug, and 0.51 and 0.58 GiB for the
+#  windows-client targets in Release. Without precompiled headers: 0.47 and 0.31 GiB at -j 78.
+# With Ninja, this limit applies to each CI job separately, and windows-client and windows-debug can run at the same time.
+#  2 GiB leaves room for both: with precompiled headers few compiles run concurrently anyway (on average 44 of 78 in
+#  Debug), so halving the parallelism barely changed build times (Debug 128 -> 132 s, windows-client 82 -> 75 s)
+#  but roughly halved peak memory.
+$MemoryPerCompileGiB = if ($env:PEP_MEMORY_PER_COMPILE_GIB) { [double]$env:PEP_MEMORY_PER_COMPILE_GIB } else { 2 }
 
 # Upper bound for the number of projects that MSBuild builds concurrently (-maxCpuCount).
 # Compilation is already limited separately (machine-wide) by MultiProcMaxCount. But with the Visual Studio generator, a project
