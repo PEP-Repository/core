@@ -103,7 +103,7 @@ ViewIStreamBuf::ViewIStreamBuf(std::string_view view) {
 }
 
 ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) {
-  const pos_type failure(off_type(-1));
+  const pos_type failure{off_type{-1}};
   if ((which & std::ios_base::in) == 0) {
     return failure;
   }
@@ -118,7 +118,15 @@ ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::se
   case std::ios_base::end:
     base = this->egptr() - this->eback();
     break;
+#ifdef __clang__
+// std enum seekdir will not get new members
+# pragma clang diagnostic push
+# pragma clang diagnostic ignored "-Wcovered-switch-default"
+#endif
   default:
+#ifdef __clang__
+# pragma clang diagnostic pop
+#endif
     return failure;
   }
   auto target = base + off;
@@ -126,11 +134,11 @@ ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::se
     return failure;
   }
   this->setg(this->eback(), this->eback() + target, this->egptr());
-  return pos_type(target);
+  return pos_type{target};
 }
 
 ViewIStreamBuf::pos_type ViewIStreamBuf::seekpos(pos_type pos, std::ios_base::openmode which) {
-  return this->seekoff(off_type(pos), std::ios_base::beg, which);
+  return this->seekoff(off_type{pos}, std::ios_base::beg, which);
 }
 
 }
