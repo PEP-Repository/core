@@ -209,7 +209,7 @@ if(MSVC)
 endif()
 
 if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
-  # Same ld-prime bug as for Qt's TLS plugin, see conan_profile / work item 3061
+  # Same ld-prime bug as for Qt's TLS plugin, see conan_profile / core#3061
   add_link_options("-Wl,-ld_classic")
 endif()
 
