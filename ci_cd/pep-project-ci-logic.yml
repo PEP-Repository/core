@@ -574,8 +574,6 @@ test-client-servers-version-diff:
     - !reference [.on-deployed-branches, rules]
   tags: [docker-small]
   image: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_REF_NAME/client:$CI_PIPELINE_ID
-  cache:
-    key: "nocache"
   script:
     - /app/pepClientTest /config/ClientConfig.json 5
 

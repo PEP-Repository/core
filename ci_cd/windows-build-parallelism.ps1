@@ -20,7 +20,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-# Estimate of the peak memory use per concurrent compiler process for our code base, including a share of the
+# Estimate of the average peak memory use per concurrent compiler process for our code base, including a share of the
 #  linkers (and MSBuild nodes, if used) running at the same time. Measured on pep-build9 (Nov 2026, Ninja; peak commit
 #  of the whole build divided by -j). With precompiled headers (PEP_PRECOMPILE_HEADERS, on by default with MSVC):
 #  0.63 GiB at -j 78 and 0.78 GiB at -j 39 for all-targets Debug, and 0.51 and 0.58 GiB for the

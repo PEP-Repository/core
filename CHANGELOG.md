@@ -6,6 +6,8 @@
 
 ## Changes in upcoming release (1.9)
 
+- The server applications now shut down cleanly and exit with code 0 when they receive SIGINT (Ctrl+C) or SIGTERM (e.g. from `docker stop`), instead of being killed by the signal.
+
 - core#3049: Fixed a bug where `pepcli register participant` did not ensure completion of short pseudonyms.
 
 - core#2705: Support for Intel (x86) Macs will be discontinued on March 1, 2027. On Intel Macs, pepAssessor, pepLogon and pepcli now print a warning about this to the console when started. pepAssessor also shows it on its login window, and the PEP Download Tool and PEP Upload Tool show it in a pop-up.
@@ -28,9 +30,13 @@
 
 - core!2595: Weblib `pep.listColumns()` and `pep.listSubjectGroups()` now return all (column/subject) groups the user has any access to, with their access `modes`, instead of only readable/accessible ones.
 
+- core#2313: Added `pepcli redact` suite of commands, which irrecoverably remove cell versions from the repository.
+
 **MANUAL CHANGES REQUIRED**:
 
 - core!2527: For projects using nginx (e.g. for s3proxy), modify `etc/params/proxy` to change `proxy_set_header Host $host;` to `proxy_set_header Host $http_host;` (or just replace by the version in pep/core>).
+- core#2313: Add a `"StorageFile": "StorageFacility.sqlite"` configuration setting to `StorageFacility.json`.
+- core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
 
 ---------------
 *Past changes, do not edit (except by person doing release):*
