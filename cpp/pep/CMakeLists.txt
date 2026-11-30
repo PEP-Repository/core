@@ -626,7 +626,7 @@ if(MSVC)
 else()
   set(precompile_headers_default OFF)
 endif()
-option(PEP_PRECOMPILE_HEADERS "Precompile common third-party headers" ${precompile_headers_default})
+option(PEP_PRECOMPILE_HEADERS "Precompile common semistatic headers" ${precompile_headers_default})
 if(PEP_PRECOMPILE_HEADERS)
   # All our targets reuse a single PCH. A PCH per target is much slower: with MSVC each one is hundreds of MB,
   # which all targets compiling in parallel then have to write and read.
