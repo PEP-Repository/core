@@ -95,11 +95,11 @@ std::streamsize HashingIStreamBuf::xsgetn(char* s, std::streamsize count) {
   return result;
 }
 
-ViewIStreamBuf::ViewIStreamBuf(std::string_view view) {
+ViewIStreamBuf::ViewIStreamBuf(std::string_view view) : size_{static_cast<off_type>(view.size())} {
   // The get area takes non-const pointers, but std::streambuf only writes through them on putback of a different character,
   // which we don't support (since we don't override pbackfail).
   auto begin = const_cast<char*>(view.data()); // NOLINT(cppcoreguidelines-pro-type-const-cast)
-  this->setg(begin, begin, begin + view.size());
+  this->setg(begin, begin, begin + size_);
 }
 
 ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) {
@@ -116,7 +116,7 @@ ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::se
     base = this->gptr() - this->eback();
     break;
   case std::ios_base::end:
-    base = this->egptr() - this->eback();
+    base = size_;
     break;
 #ifdef __clang__
 // std enum seekdir will not get new members
@@ -130,7 +130,7 @@ ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::se
     return failure;
   }
   auto target = base + off;
-  if (target < 0 || target > this->egptr() - this->eback()) {
+  if (target < 0 || target > size_) {
     return failure;
   }
   this->setg(this->eback(), this->eback() + target, this->egptr());
