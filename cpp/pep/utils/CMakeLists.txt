@@ -3,6 +3,7 @@
 # Provides support code for testing library (also defined in this file).
 
 add_library(${PROJECT_NAME}Utilslib
+    Action.hpp
     ApplicationMetrics.cpp ApplicationMetrics.hpp
     Attributes.hpp
     Base64.cpp Base64.hpp
