@@ -81,7 +81,7 @@
 // Measured on pepcli's sources with cl's /d1reportTime and /Bt+: they compile 5% faster with it, and the PCH grows 3%.
 // Instantiating other common templates (e.g. RxCpp's observable<std::string>) gained little more for a larger PCH.
 #if defined(_MSC_VER) && !defined(__clang__) && __has_include(<boost/version.hpp>)
-namespace pep_precompiled_instantiations {
+namespace _pep_precompiled_instantiations {
 inline void Asio(boost::asio::io_context& context) {
   boost::asio::any_io_executor executor = context.get_executor();
   boost::asio::any_io_executor tracked = boost::asio::require(context.get_executor(), boost::asio::execution::outstanding_work.tracked);
