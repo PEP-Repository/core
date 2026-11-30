@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <boost/url/scheme.hpp>
-#include <boost/url/url.hpp> // IWYU pragma: keep (other headers only forward declare url)
+#include <boost/url/url.hpp>
 #include <cstddef>
 #include <filesystem>
 #include <optional>

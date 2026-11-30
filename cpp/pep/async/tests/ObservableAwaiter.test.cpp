@@ -1,4 +1,4 @@
-#include <pep/async/ObservableAwaiter.hpp> // IWYU pragma: keep (for co_await on observables)
+#include <pep/async/ObservableAwaiter.hpp>
 
 #include <pep/async/CallbackCoroutine.hpp>
 #include <pep/utils/TestError.hpp>

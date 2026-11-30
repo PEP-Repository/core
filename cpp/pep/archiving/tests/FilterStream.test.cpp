@@ -1,10 +1,10 @@
 #include <sstream>
 #include <cassert>
 #include <cstddef>
-#include <cstdint> // IWYU pragma: keep (used in assert)
+#include <cstdint>
 #include <cstdio>
 #include <ios>
-#include <limits> // IWYU pragma: keep (used in assert)
+#include <limits>
 #include <ostream>
 #include <stdexcept>
 #include <string>

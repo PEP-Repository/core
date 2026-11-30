@@ -1,5 +1,5 @@
 #include <pep/castor/ImportColumnNamer.hpp>
-#include <pep/castor/Visit.hpp> // IWYU pragma: keep (other headers only forward declare Visit)
+#include <pep/castor/Visit.hpp>
 #include <pep/castor/CastorConnection.hpp>
 #include <pep/castor/Form.hpp>
 #include <pep/castor/Participant.hpp>
