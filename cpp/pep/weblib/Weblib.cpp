@@ -89,8 +89,8 @@ const std::string LogTag = "Weblib";
 
 /// Parameterized one-time global setup.
 void Initialize(CppInitConfig config = {}) {
-  static bool Initialized = false;
-  if (Initialized) {
+  static bool initialized = false;
+  if (std::exchange(initialized, true)) {
     if (config != CppInitConfig{}) {
       throw std::logic_error("Weblib has already been initialized; cannot pass nonempty CppInitConfig");
     }
