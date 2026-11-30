@@ -208,6 +208,11 @@ if(MSVC)
   add_compile_options("/W3")
 endif()
 
+if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
+  # Same ld-prime bug as for Qt's TLS plugin, see conan_profile / core#3061
+  add_link_options("-Wl,-ld_classic")
+endif()
+
 # Treat warnings as errors
 if(WARNINGS_AS_ERROR)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
