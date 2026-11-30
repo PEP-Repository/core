@@ -1,6 +1,6 @@
 #pragma once
 
-#include <openssl/evp.h>
+#include <openssl/types.h> // for EVP_PKEY: avoid (costly) <openssl/evp.h> in this widely included header
 
 #include <mutex>
 #include <string>

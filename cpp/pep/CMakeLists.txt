@@ -606,12 +606,102 @@ foreach(target IN LISTS all_targets)
             TARGET_DIRECTORY ${target}
             PROPERTIES
               SKIP_LINTING ON
+              SKIP_PRECOMPILE_HEADERS ON
               COMPILE_OPTIONS "${opts}"
         )
       endif()
     endif()
   endforeach()
 endforeach()
+
+##### Precompiled headers #####
+
+# MSVC spends most of the time of a (Debug) compilation parsing headers, e.g. 11 of the 12 s for cli/Ping.cpp,
+# mostly in the standard library, Boost, Protobuf and RxCpp. So we can precompile those (see PrecompiledHeader.hpp).
+# Measured for a Debug build (Ryzen 5900X, 24 parallel compiles): clean build 318 -> 220 s with Visual Studio (MSBuild),
+# and 317 -> 217 s with Ninja; rebuilding after an edit of cli/Ping.cpp 23 -> 14 s and 15 -> 8 s respectively.
+# It costs memory though: each compiler process maps the whole PCH (about 0.5 GB in Debug). On a CI runner, that added
+# about 0.2 GB to the peak memory use per concurrent compile (see ci_cd/windows-build-parallelism.ps1).
+# Builds without it (e.g. on Linux) also check that sources #include what they use.
+#TODO Enable on other platforms too?
+if(MSVC)
+  set(precompile_headers_default ON)
+else()
+  set(precompile_headers_default OFF)
+endif()
+option(PEP_PRECOMPILE_HEADERS "Precompile common semistatic headers" ${precompile_headers_default})
+if(PEP_PRECOMPILE_HEADERS)
+  # All our targets reuse a single PCH. A PCH per target is much slower: with MSVC each one is hundreds of MB,
+  # which all targets compiling in parallel then have to write and read.
+  # Compiler options of all targets that use it must be compatible with the PCH target's, see
+  # https://learn.microsoft.com/en-us/cpp/build/creating-precompiled-header-files.
+  # Note that it is created in this directory, so its compile definitions are a subset of those of all targets below.
+  set(pch_target ${PROJECT_NAME}PrecompiledHeader)
+  file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${pch_target}.cpp" CONTENT "// Only compiles the precompiled header\n")
+  # Imported targets are local to the directory that finds them
+  find_package(Boost REQUIRED)
+  find_package(Protobuf REQUIRED)
+  add_library(${pch_target} OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${pch_target}.cpp")
+  target_link_libraries(${pch_target} PRIVATE
+    ${PROJECT_NAME}Protolib # Messages.pb.h
+    Boost::headers
+    Boost::log
+    protobuf::libprotobuf
+    rxcpp::rxcpp
+  )
+  target_precompile_headers(${pch_target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeader.hpp>")
+  set_target_properties(${pch_target} PROPERTIES FOLDER pep-PrecompiledHeader)
+
+  # Sets out_var to the libraries that a target links to, directly or (via other targets) indirectly
+  function(get_link_closure out_var target)
+    set(result)
+    set(todo ${target})
+    while(todo)
+      list(POP_FRONT todo current)
+      if(NOT TARGET ${current})
+        continue()
+      endif()
+      get_target_property(imported ${current} IMPORTED)
+      set(props INTERFACE_LINK_LIBRARIES)
+      if(NOT imported)
+        list(APPEND props LINK_LIBRARIES)
+      endif()
+      foreach(prop IN LISTS props)
+        get_target_property(libs ${current} ${prop})
+        foreach(lib IN LISTS libs)
+          # Skip markers (::@...) that CMake adds for libraries linked from other directories
+          if(lib AND NOT lib MATCHES "^::@" AND NOT lib IN_LIST result)
+            list(APPEND result ${lib})
+            list(APPEND todo ${lib})
+          endif()
+        endforeach()
+      endforeach()
+    endwhile()
+    set(${out_var} ${result} PARENT_SCOPE)
+  endfunction()
+
+  foreach(target IN LISTS all_targets)
+    get_target_property(type ${target} TYPE)
+    if(NOT type MATCHES "^(EXECUTABLE|(STATIC|SHARED|MODULE|OBJECT)_LIBRARY)$")
+      continue()
+    endif()
+    # These check that headers #include what they use (see verify_headers_standalone), which a force-included PCH would hide
+    if(target MATCHES "_StandaloneHeaders$")
+      continue()
+    endif()
+    get_link_closure(libs ${target})
+    if(libs MATCHES "(^|;)Qt6::")
+      # Qt adds compiler options (/utf-8) that are incompatible with the shared PCH, so these build their own
+      target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeader.hpp>")
+    elseif(target STREQUAL "${PROJECT_NAME}Utilslib" OR "${PROJECT_NAME}Utilslib" IN_LIST libs)
+      # Only targets that link Boost (via Utilslib) have the compile definitions that Boost adds to the PCH target
+      target_precompile_headers(${target} REUSE_FROM ${pch_target})
+      # MSVC also requires all compile definitions of the PCH target (C4651), including the usage requirements of the
+      # libraries it links, e.g. PROTOBUF_USE_DLLS if Protobuf is a shared library, even if this target doesn't use them
+      target_compile_definitions(${target} PRIVATE "$<TARGET_PROPERTY:${pch_target},COMPILE_DEFINITIONS>")
+    endif()
+  endforeach()
+endif()
 
 ##### Check headers' #includes with clang-tidy #####
 

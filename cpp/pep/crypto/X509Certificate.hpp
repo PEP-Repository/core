@@ -3,8 +3,7 @@
 #include <pep/crypto/AsymmetricKey.hpp>
 #include <pep/utils/Configuration_fwd.hpp>
 
-#include <openssl/evp.h> // for X509
-#include <openssl/x509.h>
+#include <openssl/types.h> // for X509, X509_NAME
 
 #include <chrono>
 #include <compare>
@@ -16,6 +15,11 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+// Forward declarations of OpenSSL types that <openssl/types.h> doesn't provide. This header is included (indirectly) by many
+// sources, so we avoid including <openssl/x509.h> here: it's costly to compile.
+using X509_EXTENSION = struct X509_extension_st;
+using X509_REQ = struct X509_req_st;
 
 namespace pep {
 
