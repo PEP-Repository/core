@@ -204,12 +204,11 @@ private:
     _tzset();
 #else
     // concurrency-mt-unsafe: tests are single-threaded.
-    // misc-include-cleaner: setenv and unsetenv are declared in glibc's <stdlib.h>, which libstdc++ wraps in its own.
-    //NOLINTBEGIN(concurrency-mt-unsafe,misc-include-cleaner)
+    //NOLINTBEGIN(concurrency-mt-unsafe)
     if (tz) { setenv("TZ", tz, 1); }
     else { unsetenv("TZ"); }
     tzset();
-    //NOLINTEND(concurrency-mt-unsafe,misc-include-cleaner)
+    //NOLINTEND(concurrency-mt-unsafe)
 #endif
   }
 

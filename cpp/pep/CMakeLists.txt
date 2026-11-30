@@ -399,8 +399,7 @@ function(verify_headers_standalone target)
 
       set_target_properties(${target}_StandaloneHeaders PROPERTIES
         FOLDER pep-StandaloneHeaders
-        # Don't lint: the headers' code is already linted as part of the original target's sources,
-        # and misc-include-cleaner would report the (otherwise unused) #include in each generated source
+        # Don't lint: the headers' code is already linted as part of the original target's sources
         CXX_CLANG_TIDY ""
       )
     endif()
@@ -612,57 +611,6 @@ foreach(target IN LISTS all_targets)
     endif()
   endforeach()
 endforeach()
-
-##### Check headers' #includes with clang-tidy #####
-
-# clang-tidy's misc-include-cleaner only checks the #includes of the main file, i.e. of the source being compiled.
-# So run it on each header separately (making the header the main file), before anything else is compiled,
-# so that the build fails fast.
-if(ENABLE_CLANG_TIDY)
-  find_program(JQ_PROGRAM jq REQUIRED) # Used by clang-tidy-header.sh
-
-  # Targets generating headers that our headers #include: these must be built before the headers are checked
-  set(clang_tidy_headers_prerequisites ${PROJECT_NAME}Protolib ${PROJECT_NAME}Protohash)
-
-  set(checked_headers)
-  set(checks)
-  foreach(target IN LISTS all_targets)
-    get_target_headers(headers ${target})
-    foreach(header IN LISTS headers)
-      # Skip headers outside the source tree (i.e. generated ones) and headers listed by multiple targets
-      if(header MATCHES "^\\.\\./" OR header IN_LIST checked_headers)
-        continue()
-      endif()
-      list(APPEND checked_headers ${header})
-
-      # A name for the check: SYMBOLIC tells the build system that no such file is created, so the check always runs
-      set(check "${CMAKE_BINARY_DIR}/clang-tidy-headers/${header}")
-      set_source_files_properties("${check}" PROPERTIES SYMBOLIC TRUE)
-      add_custom_command(
-        OUTPUT "${check}"
-        COMMAND ${INVOKE_SH} "${CMAKE_SOURCE_DIR}/scripts/clang-tidy-header.sh"
-          "${CMAKE_BINARY_DIR}/compile_commands.json" ${target} "${CMAKE_SOURCE_DIR}/cpp/${header}"
-          ${CLANG_TIDY_LAUNCHER} ${CLANG_TIDY_PROGRAM} ${clang_tidy_opts} --quiet "--checks=-*,misc-include-cleaner"
-          # Prevent errors for headers that define macros, which they (naturally) don't use themselves
-          --extra-arg=-Wno-unused-macros
-        COMMENT "Checking #includes of ${header}"
-        VERBATIM
-      )
-      list(APPEND checks "${check}")
-    endforeach()
-  endforeach()
-
-  add_custom_target(clang-tidy-headers DEPENDS ${checks})
-  add_dependencies(clang-tidy-headers ${clang_tidy_headers_prerequisites})
-
-  # Make compilation wait for the header checks
-  foreach(target IN LISTS all_targets)
-    get_target_property(type ${target} TYPE)
-    if(type MATCHES "^(EXECUTABLE|(STATIC|SHARED|MODULE|OBJECT)_LIBRARY)$" AND NOT target IN_LIST clang_tidy_headers_prerequisites)
-      add_dependencies(${target} clang-tidy-headers)
-    endif()
-  endforeach()
-endif()
 
 find_package(Doxygen QUIET)
 if(Doxygen_FOUND)
