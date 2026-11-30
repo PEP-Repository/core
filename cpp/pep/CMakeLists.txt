@@ -621,6 +621,7 @@ endforeach()
 # It costs memory though: each compiler process maps the whole PCH (about 0.5 GB in Debug). On a CI runner, that added
 # about 0.2 GB to the peak memory use per concurrent compile (see ci_cd/windows-build-parallelism.ps1).
 # Builds without it (e.g. on Linux) also check that sources #include what they use.
+#TODO Enable on other platforms too?
 if(MSVC)
   set(precompile_headers_default ON)
 else()
