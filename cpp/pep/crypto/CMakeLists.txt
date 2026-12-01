@@ -13,6 +13,9 @@ add_library(${PROJECT_NAME}Cryptolib
     Encrypted.cpp Encrypted.hpp
     GcmContext.hpp
     X509Certificate.cpp X509Certificate.hpp
+    X509CertificateSigningRequest.cpp X509CertificateSigningRequest.hpp
+    X509IdentityFiles.cpp X509IdentityFiles.hpp
+    X509Name.cpp X509Name.hpp
 )
 
 find_package(Boost REQUIRED)

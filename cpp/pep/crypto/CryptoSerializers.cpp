@@ -1,5 +1,6 @@
 #include <pep/crypto/CryptoSerializers.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/serialization/Serialization.hpp>
 
 #include <Messages.pb.h> // for proto::X509Certificate, proto::X509CertificateSigningRequest

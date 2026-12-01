@@ -18,6 +18,7 @@
 #include <pep/core-client/CoreClient.hpp>
 #include <pep/crypto/AsymmetricKey.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/keyserver/KeyServerMessages.hpp> // for EnrollmentRequest, EnrollmentResponse
 #include <pep/keyserver/KeyServerProxy.hpp>
 #include <pep/morphing/EnrolledPartyKeys.hpp>

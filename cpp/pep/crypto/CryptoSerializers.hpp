@@ -2,6 +2,7 @@
 
 #include <pep/crypto/Encrypted.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 
 #include <Messages.pb.h>
 
