@@ -1,7 +1,5 @@
 <Protocols xmlns="urn:mace:shibboleth:2.0:native:sp:protocols">
-<!-- This is the default version of this file, with certain bindings commented out, to mitigate a security vulnerability.
-We can leave those commented out, even when the vulnerability is fixed, to reduce the attack surface, since we don't use those protocols anyway.
-See https://shibboleth.net/pipermail/announce/2026-November/000407.html and https://shibboleth.atlassian.net/wiki/spaces/SP3/pages/5885067302/secadv_20261130 -->
+<!-- We removed most protocols to reduce attack surface. SURFconext uses the HTTP-POST binding, and does not support Single Logout. Local Logout is sometimes convenient to have -->
 
   <!-- SAML 2.0 -->
   <Protocol id="SAML2">
