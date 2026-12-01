@@ -1,4 +1,4 @@
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/keyserver/KeyServerSerializers.hpp>
 #include <pep/serialization/TimestampSerializer.hpp>
 #include <pep/keyserver/KeyServerMessages.hpp> // for EnrollmentRequest, EnrollmentResponse, TokenBlockingCreateResponse

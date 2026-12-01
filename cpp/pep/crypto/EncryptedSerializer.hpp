@@ -1,22 +1,16 @@
 #pragma once
 
 #include <pep/crypto/Encrypted.hpp>
-#include <pep/crypto/X509Certificate.hpp>
-#include <pep/crypto/X509CertificateSigningRequest.hpp>
-
-#include <Messages.pb.h>
+#include <pep/serialization/ProtocolBufferedSerializer.hpp>
 
 #include <boost/preprocessor/cat.hpp>
+
+#include <utility>
 
 #define PEP_DEFINE_ENCRYPTED_SERIALIZATION(t) \
   PEP_DEFINE_PROTOCOL_BUFFER_SERIALIZATION(Encrypted<t>, proto::BOOST_PP_CAT(Encrypted, t))
 
 namespace pep {
-
-PEP_DEFINE_CODED_SERIALIZER(X509Certificate);
-PEP_DEFINE_CODED_SERIALIZER(X509CertificateChain);
-PEP_DEFINE_CODED_SERIALIZER(X509CertificateSigningRequest);
-
 
 template <typename T>
 class Serializer<Encrypted<T> > : public ProtocolBufferedMessageSerializer<Encrypted<T>> {
