@@ -83,6 +83,11 @@ describe('Pep', () => {
       };
     }
 
+    pepCreateArgs = {
+      ...pepCreateArgs,
+      logLevel: 'verbose',
+    };
+
     console.debug('Initializing Pep');
     pep = await Pep.create(pepCreateArgs);
     console.debug('Pep initialized');

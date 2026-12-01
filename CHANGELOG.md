@@ -12,7 +12,7 @@
 
 - core#2705: Support for Intel (x86) Macs will be discontinued on March 1, 2027. On Intel Macs, pepAssessor, pepLogon and pepcli now print a warning about this to the console when started. pepAssessor also shows it on its login window, and the PEP Download Tool and PEP Upload Tool show it in a pop-up.
 
-- docker-build#40: After March 1, 2027, the minimum supported macOS version will be 15.0 (Sequoia) instead of 13.3 (Ventura). Older versions than Sequoia are not supported by Apple anymore. In exceptional cases, one can still use the PEP Docker image.
+- docker-build#40: The minimum supported macOS version is now 15.0 (Sequoia) instead of 13.3 (Ventura). Older versions than Sequoia are not supported by Apple anymore. In exceptional cases, one can still use the PEP Docker image.
 
 - core#2962: `pepcli pseudonym convert` no longer requires access to the subject associated with the pseudonym.
 
@@ -31,6 +31,8 @@
 - core!2595: Weblib `pep.listColumns()` and `pep.listSubjectGroups()` now return all (column/subject) groups the user has any access to, with their access `modes`, instead of only readable/accessible ones.
 
 - core#2313: Added `pepcli redact` suite of commands, which irrecoverably remove cell versions from the repository.
+
+- core#2964: Release builds now support `--loglevel` below `info`. The weblib now has a parameter to set the loglevel on initialization, defaulting to `info`.
 
 **MANUAL CHANGES REQUIRED**:
 
