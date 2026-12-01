@@ -61,6 +61,23 @@ export interface SystemPublicKeys {
   PublicKeyPseudonyms: string;
 }
 
+/** Replace EmbindString (or union involving EmbindString) members with plain string. */
+type UseJsStrings<T> = {
+  [K in keyof T]: NonNullable<T[K]> extends rawTypes.EmbindString
+      ? string | Exclude<T[K], NonNullable<T[K]>>
+      : T[K];
+};
+
+export type LogLevel =
+    | 'verbose'
+    | 'debug'
+    | 'info'
+    | 'warning'
+    | 'error'
+    | 'critical'
+    | 'none'
+
+//TODO Inherit rawTypes.CppInitConfig (with EMSDK 5.0.0+ after fix for https://github.com/emscripten-core/emscripten/issues/25978)
 /** Configuration to initialize Pep */
 export interface InitConfig {
   clientConfig: URL | ClientConfig;
@@ -72,14 +89,9 @@ export interface InitConfig {
    * Some browsers (e.g. Safari) block unsecure websockets on https: pages.
    */
   secureWebsocket?: boolean;
-}
 
-/** Replace EmbindString (or union involving EmbindString) members with plain string. */
-type UseJsStrings<T> = {
-  [K in keyof T]: NonNullable<T[K]> extends rawTypes.EmbindString
-      ? string | Exclude<T[K], NonNullable<T[K]>>
-      : T[K];
-};
+  logLevel?: LogLevel;
+}
 
 export type EnrolledUser = UseJsStrings<rawTypes.EnrolledUser>;
 
@@ -429,8 +441,13 @@ export default class Pep {
     await new Promise<void>((resolve, reject) => FS.syncfs(true, (err: Error | null) => {
       err ? reject(err) : resolve();
     }));
-    // Call main now that ClientKeys.json is loaded
-    runHandleWasmExceptionForModule(Module, () => Module.callMain());
+
+    runHandleWasmExceptionForModule(Module, () => {
+      Module.callMain();
+      //TODO(workaround) Cast to Required<CppInitConfig> because of https://github.com/emscripten-core/emscripten/issues/25978,
+      // remove it with EMSDK 5.0.0+
+      Module.initialize(config as Required<rawTypes.CppInitConfig>);
+    });
     return new Pep(config, Module);
   }
 
