@@ -24,19 +24,13 @@ enum class Severity {
 };
 
 // The PEP_LOG macro can be used to log messages. The messages will be logged to enabled sinks (file/console/syslog).
-#define PEP_LOG(channel, severity) \
-    if((severity) < pep::Logging::compiledMinimumSeverity) {} \
-        else BOOST_LOG_CHANNEL_SEV(pep::Logging::GetLogger(), channel, severity)
-// TODO ^ find a clean alternative for this hideous if statement.
+#define PEP_LOG(channel, severity) BOOST_LOG_CHANNEL_SEV(pep::Logging::GetLogger(), channel, severity)
 
 class Logging {
 public:
   // Produces a global logger.
   using pep_severity_channel_logger = boost::log::sources::severity_channel_logger_mt<Severity, std::string>;
   static pep_severity_channel_logger& GetLogger();
-
-  // Minimum severity level of logging statements that have been compiled in.
-  static const Severity compiledMinimumSeverity;
 
   // Initializes logging with the specified output settings
   static void Initialize(const std::vector<std::shared_ptr<Logging>>& settings);

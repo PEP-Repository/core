@@ -3,9 +3,7 @@
 #include <pep/serialization/MessageMagic.hpp>
 #include <pep/serialization/SerializeException.hpp>
 #include <pep/utils/Log.hpp>
-
-#include <boost/iostreams/device/array.hpp>
-#include <boost/iostreams/stream.hpp>
+#include <pep/utils/Stream.hpp>
 
 #include <istream>
 #include <ostream>
@@ -42,7 +40,8 @@ public:
       szMessage = MessageMagician<T>::SkipMessageMagic(szMessage);
     }
 
-    boost::iostreams::stream<boost::iostreams::basic_array_source<char>> in(szMessage.data(), szMessage.size());
+    ViewIStreamBuf buffer(szMessage);
+    std::istream in(&buffer);
     try {
       return parseFromIstream(in);
     }

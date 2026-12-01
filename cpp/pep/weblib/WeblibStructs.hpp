@@ -19,6 +19,12 @@
 
 namespace pep::weblib {
 
+struct CppInitConfig {
+  std::optional<std::string> logLevel;
+
+  [[nodiscard]] auto operator<=>(const CppInitConfig&) const = default;
+};
+
 struct ListQuery {
   std::optional<std::vector<std::string>> subjectGroups;
   std::optional<std::vector<std::string>> subjects;
