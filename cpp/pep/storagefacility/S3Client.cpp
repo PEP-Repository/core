@@ -207,7 +207,7 @@ void ClientImp::precheckResponse(const HTTPResponse& resp,
 
     if (!expected_headers.contains(key)) {
       if (unexpectedHeaders_.emplace(key).second) {
-        PEP_LOG(LogTag, Severity::Warning) << "Unexpected header '" << key << "' in response from S3 (with value '" << value << "')";
+        PEP_LOG(LogTag, Severity::Debug) << "Unexpected header '" << key << "' in response from S3 (with value '" << value << "')";
       }
     }
   }
