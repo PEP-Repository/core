@@ -5,6 +5,8 @@
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
 
+#include <cassert>
+
 namespace pep {
 
 X509Extension::X509Extension(const X509Extension& other) {
