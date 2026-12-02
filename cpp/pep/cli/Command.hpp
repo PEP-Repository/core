@@ -2,7 +2,7 @@
 
 #include <pep/application/CommandLineCommand.hpp> // for commandline::ChildCommandOf
 #include <pep/async/FakeVoid.hpp>
-#include <pep/cli/CliApplication.hpp> // IWYU pragma: export
+#include <pep/cli/CliApplication.hpp>
 #include <pep/client/Client_fwd.hpp>
 #include <pep/core-client/CoreClient_fwd.hpp>
 

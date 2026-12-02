@@ -6,7 +6,7 @@
 
 #include <cassert>
 #include <exception>
-#include <memory> // IWYU pragma: keep (used in debug builds)
+#include <memory>
 
 namespace pep {
 

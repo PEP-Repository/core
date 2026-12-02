@@ -9,10 +9,10 @@
 
 #include <boost/property_tree/ptree.hpp>
 
-#include <algorithm> // IWYU pragma: keep (used in debug builds)
+#include <algorithm>
 #include <cassert>
 #include <memory>
-#include <ranges> // IWYU pragma: keep (used in debug builds)
+#include <ranges>
 #include <string>
 #include <type_traits>
 #include <unordered_map>

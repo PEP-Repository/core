@@ -44,7 +44,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
-#include <iterator> // IWYU pragma: keep (used in assert)
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
