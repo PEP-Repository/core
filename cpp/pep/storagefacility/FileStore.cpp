@@ -59,6 +59,7 @@
 #include <vector>
 
 #include <rxcpp/rx-lite.hpp>
+#include <rxcpp/operators/rx-on_error_resume_next.hpp>
 
 using namespace std::chrono;
 using namespace std::literals;
@@ -592,7 +593,21 @@ messaging::MessageSequence FileStore::Entry::readPage(size_t index) {
   }
   auto payload = content->payload();
   assert(payload != nullptr);
-  return payload->readPage(this->getFileStore().pagestore_, this->getCell().entryName(), index);
+  auto entryName = this->getCell().entryName();
+  return payload->readPage(this->getFileStore().pagestore_, entryName, index)
+    .on_error_resume_next([entryName, index](std::exception_ptr exception) -> messaging::MessageSequence {
+        try {
+          std::rethrow_exception(exception);
+        }
+        catch (const PageNotFoundException& pageNotFound) { // Convert to (network-portable) Error instance so that client gets understandable/reportable error message
+          PEP_LOG(LogTag, Severity::Error) << "Page store couldn't find page " << index << " for entry " << entryName.string() << " at path " << pageNotFound.path();
+          exception = std::make_exception_ptr(Error("Data not found in backend storage"));
+        }
+        catch (...) {
+          PEP_LOG(LogTag, Severity::Error) << "Error retrieving page " << index << " for entry " << entryName.string() << ": " << GetExceptionMessage(exception);
+        }
+        return rxcpp::observable<>::error<std::shared_ptr<std::string>>(exception);
+      });
 }
 
 void FileStore::Entry::markRedacted(Timestamp at) noexcept {

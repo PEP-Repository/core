@@ -33,6 +33,7 @@
 #include <pep/networking/EndPoint.PropertySerializer.hpp>
 #include <pep/messaging/MessageSequence.hpp>
 #include <pep/networking/EndPoint.hpp>
+#include <pep/serialization/Error.hpp>
 #include <pep/storagefacility/S3.hpp> // for s3::ETag
 #include <pep/storagefacility/S3Credentials.hpp> // for s3::Credentials
 #include <pep/async/IoContext_fwd.hpp>
@@ -44,6 +45,10 @@ using namespace std::ranges;
 
 namespace pep
 {
+
+PageNotFoundException::PageNotFoundException(std::string path)
+  : std::runtime_error("Page not found at " + path), path_(std::move(path)) {
+}
 
 namespace {
 
@@ -299,7 +304,10 @@ namespace {
       ));
     }
 
-    return result;
+    return result
+      // Raise an exception if none of the buckets produce a page at the specified path: see https://gitlab.pep.cs.ru.nl/pep/core/-/work_items/3078
+      .switch_if_empty(rxcpp::observable<>::error<std::shared_ptr<std::string>>(
+        std::make_exception_ptr(PageNotFoundException(path))));
   }
 
 

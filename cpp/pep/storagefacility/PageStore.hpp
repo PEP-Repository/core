@@ -15,6 +15,15 @@ namespace prometheus {
 
 namespace pep
 {
+  class PageNotFoundException : public std::runtime_error {
+  private:
+    std::string path_;
+
+  public:
+    explicit PageNotFoundException(std::string path);
+    const std::string& path() const noexcept { return path_; }
+  };
+
   // interface to store and retrieve pages
   class PageStore
   {
