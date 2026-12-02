@@ -13,6 +13,7 @@ add_library(${PROJECT_NAME}Cryptolib
     EncryptedSerializer.hpp
     GcmContext.hpp
     X509Certificate.cpp X509Certificate.hpp
+    X509Extension.cpp X509Extension.hpp
     X509CertificateSigningRequest.cpp X509CertificateSigningRequest.hpp
     X509IdentityFiles.cpp X509IdentityFiles.hpp
     X509Name.cpp X509Name.hpp

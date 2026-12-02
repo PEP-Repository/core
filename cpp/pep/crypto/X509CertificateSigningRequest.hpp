@@ -1,38 +1,20 @@
 #pragma once
 
 #include <pep/crypto/AsymmetricKey.hpp>
-
-#include <openssl/types.h> // for X509
+#include <pep/crypto/X509Extension.hpp>
 
 #include <chrono>
 #include <optional>
 #include <string>
 #include <vector>
 
-// Forward declarations of OpenSSL types that <openssl/types.h> doesn't provide. This header is included (indirectly) by many
+// Forward declaration of an OpenSSL type that <openssl/types.h> doesn't provide. This header is included (indirectly) by many
 // sources, so we avoid including <openssl/x509.h> here: it's costly to compile.
-using X509_EXTENSION = struct X509_extension_st;
 using X509_REQ = struct X509_req_st;
 
 namespace pep {
 
 class X509Certificate;
-
-class X509Extension {
-public:
-  X509Extension(const X509Extension& other);
-  X509Extension(X509Extension&& other) noexcept;
-  ~X509Extension() noexcept;
-  X509Extension& operator=(X509Extension other) noexcept;
-
-  explicit X509Extension(X509_EXTENSION* extension) noexcept : raw_(extension) {}
-
-  bool isCritical() const noexcept;
-  std::string getName() const;
-  std::string getValue() const;
-private:
-  X509_EXTENSION* raw_;
-};
 
 class X509CertificateSigningRequest {
  public:
