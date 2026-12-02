@@ -2,17 +2,17 @@
 
 #include <boost/iostreams/char_traits.hpp>
 #include <boost/iostreams/concepts.hpp>
-#include <boost/iostreams/operations.hpp> // IWYU pragma: keep (for boost::iostreams::read, called from template code)
+#include <boost/iostreams/operations.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
-#include <cstdint> // IWYU pragma: keep (used in debug builds)
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <ios>
-#include <limits> // IWYU pragma: keep (used in debug builds)
+#include <limits>
 #include <string>
 
 namespace pep {

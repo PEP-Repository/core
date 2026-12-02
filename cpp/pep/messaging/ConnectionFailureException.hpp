@@ -1,6 +1,6 @@
 #pragma once
 
-#include <boost/system/errc.hpp> // IWYU pragma: keep (errc_t is declared in an internal Boost header)
+#include <boost/system/errc.hpp>
 
 #include <stdexcept>
 #include <string>

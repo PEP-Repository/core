@@ -16,7 +16,7 @@
 #include <pep/crypto/ConstTime.hpp>
 #include <pep/messaging/MessagingSerializers.hpp>
 #include <pep/utils/Configuration.hpp>
-#include <pep/auth/EnrolledParty.hpp> // IWYU pragma: keep (used in assert)
+#include <pep/auth/EnrolledParty.hpp>
 #include <pep/crypto/X509Certificate.hpp>
 #include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/crypto/X509IdentityFiles.hpp>

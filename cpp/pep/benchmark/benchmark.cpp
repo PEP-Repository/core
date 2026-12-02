@@ -4,7 +4,7 @@
 #include <benchmark/utils.h>
 
 #include <boost/algorithm/hex.hpp>
-#include <boost/core/noncopyable.hpp> // IWYU pragma: keep (used without NDEBUG)
+#include <boost/core/noncopyable.hpp>
 
 #include <algorithm>
 #include <random>
@@ -12,9 +12,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream> // IWYU pragma: keep (used without NDEBUG)
+#include <iostream>
 #include <memory>
-#include <ostream> // IWYU pragma: keep (used without NDEBUG)
+#include <ostream>
 #include <ranges>
 #include <string>
 #include <utility>

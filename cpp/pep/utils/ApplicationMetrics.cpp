@@ -25,7 +25,7 @@
 #include <atomic>
 #include <filesystem>
 #include <optional>
-#include <stdexcept> // IWYU pragma: keep (used on Windows and Linux)
+#include <stdexcept>
 #include <utility>
 
 namespace pep {

@@ -3,7 +3,7 @@
 #include <pep/async/RxSubsequently.hpp>
 #include <pep/async/RxGroupToVectors.hpp>
 #include <pep/async/RxInstead.hpp>
-#include <pep/async/RxIterate.hpp> // IWYU pragma: keep (called from generic lambda, not detected by include-cleaner)
+#include <pep/async/RxIterate.hpp>
 #include <pep/client/Client.hpp>
 #include <pep/content/Date.hpp>
 #include <pep/structure/ShortPseudonyms.hpp>
