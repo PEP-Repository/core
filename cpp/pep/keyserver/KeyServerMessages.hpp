@@ -2,6 +2,7 @@
 
 #include <pep/auth/Signed.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/keyserver/tokenblocking/BlocklistEntry.hpp>
 #include <pep/keyserver/tokenblocking/TokenIdentifier.hpp>
 #include <pep/utils/Timestamp.hpp>

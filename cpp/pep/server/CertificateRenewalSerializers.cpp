@@ -1,4 +1,4 @@
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/server/CertificateRenewalSerializers.hpp>
 #include <pep/serialization/Serialization.hpp>
 #include <pep/server/CertificateRenewalMessages.hpp> // for CsrResponse

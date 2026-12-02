@@ -1,6 +1,6 @@
 #pragma once
 
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/EncryptedSerializer.hpp>
 #include <pep/storagefacility/SFId.hpp>
 
 #include <Messages.pb.h> // for proto::SFId

@@ -9,10 +9,15 @@ add_library(${PROJECT_NAME}Cryptolib
     Bytes.hpp
     BytesSerializer.cpp BytesSerializer.hpp
     ConstTime.cpp ConstTime.hpp
-    CryptoSerializers.cpp CryptoSerializers.hpp
     Encrypted.cpp Encrypted.hpp
+    EncryptedSerializer.hpp
     GcmContext.hpp
     X509Certificate.cpp X509Certificate.hpp
+    X509Extension.cpp X509Extension.hpp
+    X509CertificateSigningRequest.cpp X509CertificateSigningRequest.hpp
+    X509IdentityFiles.cpp X509IdentityFiles.hpp
+    X509Name.cpp X509Name.hpp
+    X509Serializers.cpp X509Serializers.hpp
 )
 
 find_package(Boost REQUIRED)

@@ -2,7 +2,8 @@
 #include <pep/messaging/BinaryProtocol.hpp>
 #include <pep/utils/Configuration.hpp>
 #include <pep/utils/Exceptions.hpp>
-#include <pep/crypto/X509Certificate.hpp> // for X509RootCertificates, X509IdentityFiles
+#include <pep/crypto/X509Certificate.hpp> // for X509RootCertificates
+#include <pep/crypto/X509IdentityFiles.hpp>
 #include <pep/messaging/Connection.hpp>
 #include <pep/messaging/Node.hpp>
 #include <pep/server/Server.hpp>

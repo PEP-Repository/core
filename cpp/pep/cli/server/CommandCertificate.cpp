@@ -10,6 +10,7 @@
 #include <pep/cli/CliApplication.hpp> // for cli::LogTag
 #include <pep/cli/Server.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/server/SigningServerProxy.hpp>
 #include <pep/utils/Log.hpp> // for Severity
 

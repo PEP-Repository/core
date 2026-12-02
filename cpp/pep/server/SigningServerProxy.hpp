@@ -13,6 +13,8 @@
 
 namespace pep {
 
+class X509CertificateSigningRequest;
+
 class SigningServerProxy : public ServerProxy {
 private:
   std::string expectedCommonName_;

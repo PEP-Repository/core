@@ -1,7 +1,7 @@
 #pragma once
 
 #include <pep/crypto/Bytes.hpp>
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/EncryptedSerializer.hpp>
 
 #include <Messages.pb.h> // for proto::Bytes
 

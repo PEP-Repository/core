@@ -1,5 +1,5 @@
 #include <pep/auth/SigningSerializers.hpp>
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/serialization/TimestampSerializer.hpp>
 #include <pep/auth/Signature.hpp>
 #include <pep/serialization/Serialization.hpp>

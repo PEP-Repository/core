@@ -8,6 +8,7 @@
 #include <pep/auth/Signature.hpp> // for Signatory
 #include <pep/auth/Signed.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <pep/messaging/HousekeepingMessages.hpp> // for SignedPingResponse, PingRequest, PingResponse
 
 #include <rxcpp/rx-lite.hpp>

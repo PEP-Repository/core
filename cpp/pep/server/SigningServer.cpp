@@ -9,6 +9,8 @@
 #include <pep/auth/Signed.hpp> // for MessageSigner
 #include <pep/crypto/AsymmetricKey.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
+#include <pep/crypto/X509IdentityFiles.hpp>
 #include <pep/messaging/HousekeepingMessages.hpp> // for PingRequest, PingResponse
 #include <pep/messaging/MessageSequence.hpp> // for messaging::MessageBatches
 #include <pep/serialization/Error.hpp>
@@ -114,6 +116,19 @@ messaging::MessageBatches SigningServer::handleCertificateReplacementCommitReque
 
 SigningServer::Parameters::Parameters(std::shared_ptr<boost::asio::io_context> io_context, const Configuration& config)
   : Server::Parameters(io_context, config), identityFiles_(MakeSharedCopy(X509IdentityFiles::FromConfig(config.get_child("SigningIdentity"), *getRootCAs()))) {
+}
+
+void SigningServer::Parameters::check() const {
+  auto traits = this->serverTraits();
+  if (!traits.signingIdentityMatches(identityFiles_->identity()->getCertificateChain())) {
+    throw std::runtime_error("Invalid certificate chain for " + traits.description());
+  }
+
+  Server::Parameters::check();
+}
+
+std::shared_ptr<const X509Identity> SigningServer::Parameters::getSigningIdentity() const {
+  return identityFiles_->identity();
 }
 
 }
