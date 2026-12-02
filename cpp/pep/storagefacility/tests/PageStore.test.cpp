@@ -124,9 +124,9 @@ TEST(S3PageStore, basic) {
   std::string path = boost::algorithm::hex(RandomString(5));
   const auto [data, data2] = pep::Generate<2>([] { return RandomString(10); });
 
-  // store->get(path) should return nothng, since that object doesn't exist:
-  EXPECT_TRUE(testutils::exhaust<std::shared_ptr<std::string>>(
-    *io_context, store->get(path))->empty());
+  // store->get(path) should raise an exception, since that object doesn't exist:
+  EXPECT_THROW(testutils::exhaust<std::shared_ptr<std::string>>(
+    *io_context, store->get(path)), PageNotFoundException);
 
   // we put data2 under at "path" in the backup bucket s3_test_bucket2
   EXPECT_EQ(testutils::exhaust<std::string>(*io_context,
