@@ -171,6 +171,8 @@ void ClientImp::precheckResponse(const HTTPResponse& resp,
         // We don't use these from Google Cloud Storage:
         "Alt-Svc",
         "X-GUploader-UploadID",
+        "x-amz-meta-goog-reserved-file-mtime",
+        "x-amz-meta-x-goog-reserved-source-generation",
         "x-goog-generation",
         "x-goog-hash", // we get this via the ETag
         "x-goog-metageneration",
@@ -178,7 +180,29 @@ void ClientImp::precheckResponse(const HTTPResponse& resp,
         "x-goog-stored-content-length", // We use "Content-Length"
         "x-goog-storage-class",
         "Cache-Control",
-        "Expires"
+        "Expires",
+
+        // We don't use these from the ILS S3 storage:
+        "age",
+        "feed-0-status",
+        "feed-0-statustime",
+        "gateway-backend-id",
+        "gateway-backend-timestamp",
+        "gateway-protocol",
+        "minreps",
+        "policy-ecencoding-evaluated",
+        "policy-ecencoding-evaluated-constrained",
+        "policy-ecminstreamsize-evaluated",
+        "policy-ecminstreamsize-evaluated-constrained",
+        "policy-lifecycle-evaluated",
+        "policy-lifecycle-evaluated-constrained",
+        "policy-replicas-evaluated",
+        "policy-replicas-evaluated-constrained",
+        "policy-versioning-evaluated",
+        "policy-versioning-evaluated-constrained",
+        "via",
+        "volume-hint",
+        "x-amz-meta-mtime",
     };
 
     if (!expected_headers.contains(key)) {
