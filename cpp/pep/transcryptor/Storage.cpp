@@ -10,7 +10,7 @@
 #include <pep/elgamal/ElgamalSerializers.hpp>
 #include <pep/ticketing/TicketingSerializers.hpp>
 #include <pep/transcryptor/TsChecksumChain.hpp>
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/database/Storage.hpp>
 #include <pep/crypto/X509Certificate.hpp>
 #include <pep/database/UnixMillis.hpp>

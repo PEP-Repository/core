@@ -1,6 +1,6 @@
 #include <pep/transcryptor/TranscryptorSerializers.hpp>
 #include <pep/auth/SigningSerializers.hpp>
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/elgamal/ElgamalSerializers.hpp>
 #include <pep/rsk/RskSerializers.hpp>
 #include <pep/morphing/MorphingSerializers.hpp>

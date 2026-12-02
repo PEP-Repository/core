@@ -18,6 +18,8 @@
 #include <pep/utils/Configuration.hpp>
 #include <pep/auth/EnrolledParty.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
+#include <pep/crypto/X509IdentityFiles.hpp>
 #include <pep/keyserver/KeyServerMessages.hpp> // for EnrollmentRequest, EnrollmentResponse, TokenBlockingCreateResponse
 #include <pep/keyserver/tokenblocking/Blocklist.hpp> // for tokenBlocking::IsBlocking
 #include <pep/keyserver/tokenblocking/BlocklistEntry.hpp>
