@@ -4,7 +4,12 @@
 
 - repo#42: description
 
-## Changes in upcoming release (1.9)
+## Changes in upcoming release (1.10)
+
+---------------
+*Past changes, do not edit (except by person doing release):*
+
+## Release 1.9
 
 - The server applications now shut down cleanly and exit with code 0 when they receive SIGINT (Ctrl+C) or SIGTERM (e.g. from `docker stop`), instead of being killed by the signal.
 
@@ -39,10 +44,6 @@
 - core!2527: For projects using nginx (e.g. for s3proxy), modify `etc/params/proxy` to change `proxy_set_header Host $host;` to `proxy_set_header Host $http_host;` (or just replace by the version in pep/core>).
 - core#2313: Add a `"StorageFile": "StorageFacility.sqlite"` configuration setting to `StorageFacility.json`.
 - core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
-
----------------
-*Past changes, do not edit (except by person doing release):*
-
 
 ## Release 1.8
 
