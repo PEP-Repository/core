@@ -18,9 +18,11 @@
 
 #include <pep/utils/Log.hpp>
 
+#include <rxcpp/operators/rx-on_error_resume_next.hpp>
 #include <rxcpp/operators/rx-switch_if_empty.hpp>
 #include <rxcpp/operators/rx-merge.hpp>
 #include <rxcpp/operators/rx-flat_map.hpp>
+#include <rxcpp/operators/rx-zip.hpp>
 #include <rxcpp/rx-lite.hpp>
 
 #include <pep/async/RxLazy.hpp>
@@ -29,7 +31,9 @@
 #include <pep/utils/Configuration.hpp>
 #include <pep/async/CreateObservable.hpp>
 #include <pep/utils/Defer.hpp>
+#include <pep/utils/Exceptions.hpp>
 #include <pep/utils/File.hpp>
+#include <pep/utils/OperationResult.hpp>
 #include <pep/networking/EndPoint.PropertySerializer.hpp>
 #include <pep/messaging/MessageSequence.hpp>
 #include <pep/networking/EndPoint.hpp>
@@ -594,31 +598,62 @@ namespace {
 
   messaging::MessageSequence
       DualPageStore::get(const std::string& path) {
-    // forward the request to the S3 and local store, and merge the results
+
+    auto getSingle = [](PageStore& store, const std::string& path) {
+      using Wrapped = OperationResult<std::shared_ptr<std::string>>;
+
+      return store.get(path)
+        .map([](std::shared_ptr<std::string> result) {return Wrapped::Success(std::move(result)); })
+        .on_error_resume_next([](std::exception_ptr exception) { return rxcpp::observable<>::error<Wrapped>(Wrapped::Failure(exception)); });
+      };
+
+    // forward the request to the S3 and local store, and merge OperationResult instances
     // into one vector ...
-    return s3store_->get(path)
-      .merge(localstore_->get(path))
+    return getSingle(*s3store_, path)
+      .merge(getSingle(*localstore_, path))
       .op(RxToVector())
       // ... and extract the contents of the vector, if any
       .flat_map(
 
-      [](std::shared_ptr<std::vector<std::shared_ptr<std::string>>> values)
+      [path](std::shared_ptr<std::vector<OperationResult<std::shared_ptr<std::string>>>> results)
           -> messaging::MessageSequence {
-        switch(values->size()) {
-        case 0:
-          return rxcpp::observable<>::empty<std::shared_ptr<std::string>>();
-        case 2:
-          if (*(values->at(0)) == *(values->at(1)))
-            return rxcpp::observable<>::just(values->at(0));
-          throw std::runtime_error(SyncErrorMsg +
-              " Get: Contents differ.");
-        case 1:
-          throw std::runtime_error(SyncErrorMsg +
-              " Get: Page found in only one of the two stores.");
-        default:
+        if (results->size() != 2) {
           throw std::runtime_error("DualPageStore: Get: assertion error: "
-              "got more than one result from a store.");
+            " expected both stores to produce a result but got " + std::to_string(results->size())
+            + " result(s)");
         }
+
+        const auto& lhs = results->at(0);
+        const auto& rhs = results->at(1);
+        if (lhs.successful() != rhs.successful()) {
+          throw std::runtime_error(SyncErrorMsg +
+            " Get: Page lookup succeeded in only one of the two stores.");
+        }
+
+        if (lhs.successful()) { // Implies that rhs.successful() as well
+          if (**lhs == **rhs) {
+            return rxcpp::observable<>::just(*lhs);
+          }
+          throw std::runtime_error(SyncErrorMsg +
+            " Get: Contents differ.");
+        }
+
+        auto toPageNotFoundException = [](std::exception_ptr ptr) -> PageNotFoundException {
+            if (auto result = TryUnpackException<PageNotFoundException>(ptr)) {
+              return *result;
+            }
+            throw std::runtime_error(SyncErrorMsg +
+              " Get: Page lookup failure not caused by absence: " + GetExceptionMessage(ptr));
+          };
+        [[maybe_unused]] auto lhs_ex = toPageNotFoundException(lhs.exception());
+        [[maybe_unused]] auto rhs_ex = toPageNotFoundException(rhs.exception());
+
+        assert(lhs_ex.path() == path);
+        assert(rhs_ex.path() == path);
+
+        // Rethrow (one of) the original exceptions using "std::rethrow_exception" instead of
+        // (manually) throwing an unpacked instance to prevent possible slicing.
+        std::rethrow_exception(lhs.exception());
       }).as_dynamic();
   }
 
