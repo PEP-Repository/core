@@ -6,6 +6,8 @@
 
 ## Changes in upcoming release (1.10)
 
+- core#2968: Reduced severity of Storage Facility logging about unknown headers received in S3 responses. Also stopped SF from logging about some headers that we know that (some) S3 facilities produce.
+
 ---------------
 *Past changes, do not edit (except by person doing release):*
 
