@@ -539,8 +539,9 @@ bool X509CertificateChain::verify(const X509RootCertificates& rootCAs) const { /
   } else if (result == 0) {
     PEP_DEFER(ERR_clear_error());
     std::string diagnostic = X509_verify_cert_error_string(X509_STORE_CTX_get_error(ctx));
-    PEP_LOG(LogTag, Severity::Error) << "Verification failed with error string: " << diagnostic << " in X509CertificateChain::verify.";
-    PEP_LOG(LogTag, Severity::Error) << "Leaf certificate public key: " << leaf().getPublicKey().toPem();
+    PEP_LOG(LogTag, Severity::Error) << "Verification failed with error string: " << diagnostic
+      << " in X509CertificateChain::verify for certificate:\n"
+      << leaf().toPem();
     return false;
   }
 

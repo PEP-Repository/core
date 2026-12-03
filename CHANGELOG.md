@@ -6,6 +6,8 @@
 
 ## Changes in upcoming release (1.10)
 
+- core#3060: Rejected certificates are now logged in their entirety (instead of only logging the public key).
+
 ---------------
 *Past changes, do not edit (except by person doing release):*
 
