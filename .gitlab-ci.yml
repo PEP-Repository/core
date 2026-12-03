@@ -896,7 +896,7 @@ ubuntu-lts-debug-without-castor:
                     --keep-going
     - infer analyze --incremental-analysis
                     --changed-files-index index.txt
-    - infer report --sarif
+    - infer report --sarif >/dev/null 2>&1
     - |
       cat infer-out/report.sarif | jq '
         .runs[0].results |= map(
@@ -921,6 +921,7 @@ ubuntu-lts-debug-without-castor:
         echo "No issues found, saved SHA to cache."
       else
         echo "Issues found in reportFiltered.sarif, not saving SHA to cache."
+        cat reportFiltered.sarif
         echo "Please fix these issues or suppress them in the .inferconfig file in the repo root."
         exit 1
       fi
