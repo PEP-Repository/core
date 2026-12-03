@@ -492,19 +492,20 @@ namespace {
     std::filesystem::path fullpath = bucketDir_ / path;
 
     return CreateObservable<std::shared_ptr<std::string>> (
-      [fullpath](rxcpp::subscriber<std::shared_ptr<std::string>> s){
-        // we don't want to throw an error when the file doesn't exist
-        if (std::filesystem::exists(fullpath)) {
-          auto result = std::make_shared<std::string>();
-
-          try {
-            *result = ReadFile(fullpath);
-          } catch(...) {
-            PEP_LOG(LogTag, Severity::Error) << "could not read from \"" << fullpath.string() << '"';
-            throw;
-          }
-          s.on_next(result);
+      [path, fullpath](rxcpp::subscriber<std::shared_ptr<std::string>> s){
+        if (!std::filesystem::exists(fullpath)) {
+          throw PageNotFoundException(path);
         }
+
+        auto result = std::make_shared<std::string>();
+
+        try {
+          *result = ReadFile(fullpath);
+        } catch(...) {
+          PEP_LOG(LogTag, Severity::Error) << "could not read from \"" << fullpath.string() << '"';
+          throw;
+        }
+        s.on_next(result);
 
         s.on_completed();
       });

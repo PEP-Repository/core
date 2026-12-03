@@ -31,7 +31,7 @@ namespace pep
     virtual ~PageStore() = default;
 
     // returns either one string (when the page was found) or
-    // an empty observable (when the page does not exist).
+    // raises a PageNotFoundException when the page does not exist.
     virtual messaging::MessageSequence get(
         const std::string& path) = 0;
 
