@@ -49,6 +49,8 @@
 
 - core!2527: For projects using nginx (e.g. for s3proxy), modify `etc/params/proxy` to change `proxy_set_header Host $host;` to `proxy_set_header Host $http_host;` (or just replace by the version in pep/core>).
 - core#2313: Add a `"StorageFile": "StorageFacility.sqlite"` configuration setting to `StorageFacility.json`.
+  In containerized or virtualized environments, make sure that this file is stored in a persistent location
+  (e.g. by using an absolute path pointing into a mounted volume, since relative paths are resolved against the directory of `StorageFacility.json`).
 - core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
 
 ## Release 1.8
