@@ -35,11 +35,15 @@
 
 - core#3000: Disposing a `Pep` weblib instance (e.g. `pep.delete()`) is now asynchronous.
 
+- core!2639: The weblib now uses `wss://` on `https:` pages and `ws://` otherwise (including on Node.js), overridable with the new `secureWebsocket` option of `Pep.create`. This replaces the build-time `PEP_WEBLIB_USE_WSS` CMake option.
+
 - core!2595: Weblib `pep.listColumns()` and `pep.listSubjectGroups()` now return all (column/subject) groups the user has any access to, with their access `modes`, instead of only readable/accessible ones.
 
 - core#2313: Added `pepcli redact` suite of commands, which irrecoverably remove cell versions from the repository.
 
 - core#2964: Release builds now support `--loglevel` below `info`. The weblib now has a parameter to set the loglevel on initialization, defaulting to `info`.
+
+- ops#483: Security hardening: the Apache image's Shibboleth configuration (`protocols.xml`) now only enables SAML 2.0 HTTP-POST login and Local Logout. We disabled various features that we did not use.
 
 **MANUAL CHANGES REQUIRED**:
 
