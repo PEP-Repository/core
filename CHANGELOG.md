@@ -52,6 +52,7 @@
   In containerized or virtualized environments, make sure that this file is stored in a persistent location
   (e.g. by using an absolute path pointing into a mounted volume, since relative paths are resolved against the directory of `StorageFacility.json`).
 - core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
+  Always restore it together with the Storage Facility's `meta` directory (`StoragePath`) from the same backup point.
 
 ## Release 1.8
 
