@@ -1,4 +1,4 @@
-#include <pep/async/ObservableAwaiter.hpp> // IWYU pragma: keep (for co_await on observables)
+#include <pep/async/ObservableAwaiter.hpp>
 #include <pep/async/RxInstead.hpp>
 #include <pep/async/RxRequireCount.hpp>
 #include <pep/auth/OAuthError.hpp>
@@ -86,6 +86,36 @@ using namespace std::ranges;
 
 namespace {
 const std::string LogTag = "Weblib";
+
+/// Parameterized one-time global setup.
+void Initialize(CppInitConfig config = {}) {
+  static bool initialized = false;
+  if (std::exchange(initialized, true)) {
+    if (config != CppInitConfig{}) {
+      throw std::logic_error("Weblib has already been initialized; cannot pass nonempty CppInitConfig");
+    }
+    return;
+  }
+
+  std::optional logLevel = Severity::Info;
+  if (config.logLevel) {
+    logLevel = *config.logLevel == "none" ? std::nullopt : std::optional{Logging::ParseSeverity(*config.logLevel)};
+  }
+
+  if (logLevel) {
+    const bool isWeb = val::global("process").isUndefined();
+    if (isWeb) {
+      // Can likely be filtered via browser console (labeled 'debug', see JsConsoleLogging)
+      Logging::Initialize({std::make_shared<JsConsoleLogging>(*logLevel)});
+    } else {
+      // Do not use console.log on Node as messages from worker threads will not immediately be printed
+      // See https://github.com/nodejs/node/issues/30491
+      Logging::Initialize({std::make_shared<ConsoleLogging>(*logLevel)});
+    }
+  } else {
+    Logging::Initialize({});
+  }
+}
 
 // Timestamps are passed to JS as milliseconds since the Unix epoch, like Date.getTime()
 double ToJsTime(Timestamp timestamp) {
@@ -223,6 +253,8 @@ class Weblib final : public std::enable_shared_from_this<Weblib>, public SharedC
   std::optional<boost::asio::executor_work_guard<boost::asio::io_context::executor_type>> workGuard_;
 
   Weblib() {
+    Initialize();
+
     // Set up event loop
     auto io_context = std::make_shared<boost::asio::io_context>();
     workGuard_.emplace(make_work_guard(*io_context));
@@ -914,7 +946,7 @@ public:
   }
 };
 
-void exitRuntime() { ::emscripten_force_exit(0); }
+void ExitRuntime() { ::emscripten_force_exit(0); }
 
 EMSCRIPTEN_BINDINGS(weblib) {
   class_<Weblib>("Weblib")
@@ -969,7 +1001,8 @@ EMSCRIPTEN_BINDINGS(weblib) {
   ;
   register_optional<EnrolledUser>();
 
-  function("exit", &exitRuntime);
+  function("initialize", &Initialize);
+  function("exit", &ExitRuntime);
 }
 }
 
@@ -988,16 +1021,6 @@ int main() {
     }
     std::abort();
   });
-
-  const bool isWeb = val::global("process").isUndefined();
-  if (isWeb) {
-    // Can likely be filtered via browser console (labeled 'debug', see JsConsoleLogging)
-    Logging::Initialize({std::make_shared<JsConsoleLogging>(Severity::Verbose)});
-  } else {
-    // Do not use console.log on Node as messages from worker threads will not immediately be printed
-    // See https://github.com/nodejs/node/issues/30491
-    Logging::Initialize({std::make_shared<ConsoleLogging>(Severity::Verbose)});
-  }
 
   // We exit `main`, but keep the runtime alive. That is, global destructors are not run,
   // and all other threads will keep running (in their WebWorkers),

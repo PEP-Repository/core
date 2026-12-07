@@ -2,6 +2,7 @@
 
 #include <pep/auth/Signed.hpp>
 #include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 
 namespace pep {
 

@@ -3,7 +3,7 @@
 #include <memory>
 #include <ostream>
 
-#include <boost/asio/io_context.hpp> // IWYU pragma: keep (other headers only forward declare io_context)
+#include <boost/asio/io_context.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include <rxcpp/rx-lite.hpp>
 

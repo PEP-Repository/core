@@ -1,5 +1,5 @@
 #include <pep/weblib/WeblibStructs.hpp>
-#include <pep/core-client/CoreClient.hpp> // IWYU pragma: keep (for member access on EnumerateResult)
+#include <pep/core-client/CoreClient.hpp>
 
 #include <pep/utils/CollectionUtils.hpp>
 #include <pep/weblib/EmscriptenMapBinding.hpp>
@@ -44,6 +44,7 @@ using namespace pep::weblib;
   }
 
 EMSCRIPTEN_BINDINGS(optionals) {
+  register_optional<decltype(CppInitConfig::logLevel)::value_type>();
   register_optional<decltype(ListQuery::subjectGroups)::value_type>();
   register_optional<decltype(ListQuery::subjects)::value_type>();
   register_optional<decltype(ListQuery::columnGroups)::value_type>();
@@ -61,6 +62,10 @@ EMSCRIPTEN_BINDINGS(optionals) {
   register_optional<decltype(AccessManagerFilter::subjectGroup)::value_type>();
   register_optional<decltype(AccessManagerFilter::userGroup)::value_type>();
 }
+
+PEP_BINDINGS(CppInitConfig,
+  logLevel
+)
 
 PEP_BINDINGS(ListColumnsQuery,
   includeImplicitlyGranted,

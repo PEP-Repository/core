@@ -208,6 +208,11 @@ if(MSVC)
   add_compile_options("/W3")
 endif()
 
+if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
+  # Same ld-prime bug as for Qt's TLS plugin, see conan_profile / core#3061
+  add_link_options("-Wl,-ld_classic")
+endif()
+
 # Treat warnings as errors
 if(WARNINGS_AS_ERROR)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -399,8 +404,7 @@ function(verify_headers_standalone target)
 
       set_target_properties(${target}_StandaloneHeaders PROPERTIES
         FOLDER pep-StandaloneHeaders
-        # Don't lint: the headers' code is already linted as part of the original target's sources,
-        # and misc-include-cleaner would report the (otherwise unused) #include in each generated source
+        # Don't lint: the headers' code is already linted as part of the original target's sources
         CXX_CLANG_TIDY ""
       )
     endif()
@@ -606,6 +610,7 @@ foreach(target IN LISTS all_targets)
             TARGET_DIRECTORY ${target}
             PROPERTIES
               SKIP_LINTING ON
+              SKIP_PRECOMPILE_HEADERS ON
               COMPILE_OPTIONS "${opts}"
         )
       endif()
@@ -613,53 +618,91 @@ foreach(target IN LISTS all_targets)
   endforeach()
 endforeach()
 
-##### Check headers' #includes with clang-tidy #####
+##### Precompiled headers #####
 
-# clang-tidy's misc-include-cleaner only checks the #includes of the main file, i.e. of the source being compiled.
-# So run it on each header separately (making the header the main file), before anything else is compiled,
-# so that the build fails fast.
-if(ENABLE_CLANG_TIDY)
-  find_program(JQ_PROGRAM jq REQUIRED) # Used by clang-tidy-header.sh
+# MSVC spends most of the time of a (Debug) compilation parsing headers, e.g. 11 of the 12 s for cli/Ping.cpp,
+# mostly in the standard library, Boost, Protobuf and RxCpp. So we can precompile those (see PrecompiledHeader.hpp).
+# Measured for a Debug build (Ryzen 5900X, 24 parallel compiles): clean build 318 -> 220 s with Visual Studio (MSBuild),
+# and 317 -> 217 s with Ninja; rebuilding after an edit of cli/Ping.cpp 23 -> 14 s and 15 -> 8 s respectively.
+# It costs memory though: each compiler process maps the whole PCH (about 0.5 GB in Debug). On a CI runner, that added
+# about 0.2 GB to the peak memory use per concurrent compile (see ci_cd/windows-build-parallelism.ps1).
+# Builds without it (e.g. on Linux) also check that sources #include what they use.
+#TODO Enable on other platforms too?
+if(MSVC)
+  set(precompile_headers_default ON)
+else()
+  set(precompile_headers_default OFF)
+endif()
+option(PEP_PRECOMPILE_HEADERS "Precompile common semistatic headers" ${precompile_headers_default})
+if(PEP_PRECOMPILE_HEADERS)
+  # All our targets reuse a single PCH. A PCH per target is much slower: with MSVC each one is hundreds of MB,
+  # which all targets compiling in parallel then have to write and read.
+  # Compiler options of all targets that use it must be compatible with the PCH target's, see
+  # https://learn.microsoft.com/en-us/cpp/build/creating-precompiled-header-files.
+  # Note that it is created in this directory, so its compile definitions are a subset of those of all targets below.
+  set(pch_target ${PROJECT_NAME}PrecompiledHeader)
+  file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${pch_target}.cpp" CONTENT "// Only compiles the precompiled header\n")
+  # Imported targets are local to the directory that finds them
+  find_package(Boost REQUIRED)
+  find_package(Protobuf REQUIRED)
+  add_library(${pch_target} OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${pch_target}.cpp")
+  target_link_libraries(${pch_target} PRIVATE
+    ${PROJECT_NAME}Protolib # Messages.pb.h
+    Boost::headers
+    Boost::log
+    protobuf::libprotobuf
+    rxcpp::rxcpp
+  )
+  target_precompile_headers(${pch_target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeader.hpp>")
+  set_target_properties(${pch_target} PROPERTIES FOLDER pep-PrecompiledHeader)
 
-  # Targets generating headers that our headers #include: these must be built before the headers are checked
-  set(clang_tidy_headers_prerequisites ${PROJECT_NAME}Protolib ${PROJECT_NAME}Protohash)
-
-  set(checked_headers)
-  set(checks)
-  foreach(target IN LISTS all_targets)
-    get_target_headers(headers ${target})
-    foreach(header IN LISTS headers)
-      # Skip headers outside the source tree (i.e. generated ones) and headers listed by multiple targets
-      if(header MATCHES "^\\.\\./" OR header IN_LIST checked_headers)
+  # Sets out_var to the libraries that a target links to, directly or (via other targets) indirectly
+  function(get_link_closure out_var target)
+    set(result)
+    set(todo ${target})
+    while(todo)
+      list(POP_FRONT todo current)
+      if(NOT TARGET ${current})
         continue()
       endif()
-      list(APPEND checked_headers ${header})
+      get_target_property(imported ${current} IMPORTED)
+      set(props INTERFACE_LINK_LIBRARIES)
+      if(NOT imported)
+        list(APPEND props LINK_LIBRARIES)
+      endif()
+      foreach(prop IN LISTS props)
+        get_target_property(libs ${current} ${prop})
+        foreach(lib IN LISTS libs)
+          # Skip markers (::@...) that CMake adds for libraries linked from other directories
+          if(lib AND NOT lib MATCHES "^::@" AND NOT lib IN_LIST result)
+            list(APPEND result ${lib})
+            list(APPEND todo ${lib})
+          endif()
+        endforeach()
+      endforeach()
+    endwhile()
+    set(${out_var} ${result} PARENT_SCOPE)
+  endfunction()
 
-      # A name for the check: SYMBOLIC tells the build system that no such file is created, so the check always runs
-      set(check "${CMAKE_BINARY_DIR}/clang-tidy-headers/${header}")
-      set_source_files_properties("${check}" PROPERTIES SYMBOLIC TRUE)
-      add_custom_command(
-        OUTPUT "${check}"
-        COMMAND ${INVOKE_SH} "${CMAKE_SOURCE_DIR}/scripts/clang-tidy-header.sh"
-          "${CMAKE_BINARY_DIR}/compile_commands.json" ${target} "${CMAKE_SOURCE_DIR}/cpp/${header}"
-          ${CLANG_TIDY_LAUNCHER} ${CLANG_TIDY_PROGRAM} ${clang_tidy_opts} --quiet "--checks=-*,misc-include-cleaner"
-          # Prevent errors for headers that define macros, which they (naturally) don't use themselves
-          --extra-arg=-Wno-unused-macros
-        COMMENT "Checking #includes of ${header}"
-        VERBATIM
-      )
-      list(APPEND checks "${check}")
-    endforeach()
-  endforeach()
-
-  add_custom_target(clang-tidy-headers DEPENDS ${checks})
-  add_dependencies(clang-tidy-headers ${clang_tidy_headers_prerequisites})
-
-  # Make compilation wait for the header checks
   foreach(target IN LISTS all_targets)
     get_target_property(type ${target} TYPE)
-    if(type MATCHES "^(EXECUTABLE|(STATIC|SHARED|MODULE|OBJECT)_LIBRARY)$" AND NOT target IN_LIST clang_tidy_headers_prerequisites)
-      add_dependencies(${target} clang-tidy-headers)
+    if(NOT type MATCHES "^(EXECUTABLE|(STATIC|SHARED|MODULE|OBJECT)_LIBRARY)$")
+      continue()
+    endif()
+    # These check that headers #include what they use (see verify_headers_standalone), which a force-included PCH would hide
+    if(target MATCHES "_StandaloneHeaders$")
+      continue()
+    endif()
+    get_link_closure(libs ${target})
+    if(libs MATCHES "(^|;)Qt6::")
+      # Qt adds compiler options (/utf-8) that are incompatible with the shared PCH, so these build their own
+      target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeader.hpp>")
+    elseif(target STREQUAL "${PROJECT_NAME}Utilslib" OR "${PROJECT_NAME}Utilslib" IN_LIST libs)
+      # Only targets that link Boost (via Utilslib) have the compile definitions that Boost adds to the PCH target
+      target_precompile_headers(${target} REUSE_FROM ${pch_target})
+      # MSVC also requires all compile definitions of the PCH target (C4651), including the usage requirements of the
+      # libraries it links, e.g. PROTOBUF_USE_DLLS if Protobuf is a shared library, even if this target doesn't use them
+      target_compile_definitions(${target} PRIVATE "$<TARGET_PROPERTY:${pch_target},COMPILE_DEFINITIONS>")
     endif()
   endforeach()
 endif()

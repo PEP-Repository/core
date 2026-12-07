@@ -22,11 +22,11 @@
 #include <boost/log/utility/setup/file.hpp>
 #include <boost/log/sinks/syslog_backend.hpp>
 #include <boost/uuid/uuid_io.hpp>
-#include <boost/uuid/random_generator.hpp> // IWYU pragma: keep (not detected by include-cleaner)
+#include <boost/uuid/random_generator.hpp>
 #include <boost/log/sources/global_logger_storage.hpp>
-#include <boost/log/support/date_time.hpp> // IWYU pragma: keep (for formatting boost::posix_time::ptime)
-#include <boost/log/attributes.hpp> // IWYU pragma: keep (not detected by include-cleaner)
-#include <boost/log/expressions.hpp> // IWYU pragma: keep (operators for formatting expressions)
+#include <boost/log/support/date_time.hpp>
+#include <boost/log/attributes.hpp>
+#include <boost/log/expressions.hpp>
 #include <boost/date_time/posix_time/ptime.hpp>
 #include <boost/log/attributes/function.hpp>
 #include <boost/log/expressions/attr.hpp>
@@ -67,8 +67,6 @@
 using namespace std::ranges;
 
 namespace pep {
-
-const Severity Logging::compiledMinimumSeverity = Severity::PEP_COMPILED_MIN_LOG_SEVERITY;
 
 namespace {
 

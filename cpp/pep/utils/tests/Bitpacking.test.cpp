@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <limits>
-#include <string> // IWYU pragma: keep (for the ""s literal operator)
+#include <string>
 
 #include <gtest/gtest.h>
 

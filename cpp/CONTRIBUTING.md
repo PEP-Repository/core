@@ -15,6 +15,18 @@ Consider the contribution guide that you are reading right now to be an extensio
 In the rare case that there are conflicts between this document and the core guidelines, then this document is leading.
 It should always be explicitly mentioned when this is the case.
 
+### Transitive header inclusions
+
+A notable exception to (an interpretation of) [a Cpp core guideline](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#sf10-avoid-dependencies-on-implicitly-included-names) is that PEP sources don't have to (individually) `#include` all headers that they need. Instead they can rely on headers being transitively provided by other headers *when it is reasonable to do so*. For example,
+
+- `pep/utils/Random.hpp` declares (and even defines) a function that returns an `std::string` instance, and
+- `pep/utils/Random.hpp` therefore `#include`s the standard `<string>` header, because
+- `pep/utils/Random.hpp` wouldn't be parseable if it didn't, so
+- `<string>` is essential for (the interface provided or specified by) `pep/utils/Random.hpp`, and therefore
+- sources that `#include <pep/utils/Random.hpp>` don't have to `#include <string>` separately.
+
+The alternative of strict adherence to (and even enforcement of) include-what-you-use (IWYU) was found to be [too cumbersome](https://gitlab.pep.cs.ru.nl/pep/core/-/work_items/3069).
+
 ## Note on code reviews
 
 We encourage using links to related core guidelines sections in code reviews. This helps keeping review comments concise and saves you from having to explain the same thing in multiple reviews.

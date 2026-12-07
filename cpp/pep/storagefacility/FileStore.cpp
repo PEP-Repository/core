@@ -44,7 +44,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
-#include <iterator> // IWYU pragma: keep (used in assert)
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -198,7 +198,9 @@ std::vector<FileStore::EntryRedactionPersister> FileStore::getRedactionPersisten
     // ...get a batch of that cycle's entries
     result = sqlite_->getIncludedCellVersions(persistingRedactionCycle_->id, redactionPersistenceBatchOffset_, RedactionPersistenceBatchSize)
       | std::views::transform([this, redactAt](const storagefacility::SqliteStorage::CellVersionSpec& spec) {
-      return this->getParticipant(spec.cell.participant())->makeRedactionPersister(redactAt, spec.cell.column(), spec.timestamp);
+      auto participant = this->getParticipant(spec.cell.participant());
+      assert(participant != nullptr && "Couldn't have been included in a redaction cycle otherwise");
+      return participant->makeRedactionPersister(redactAt, spec.cell.column(), spec.timestamp);
         })
       | std::ranges::to<std::vector>();
 

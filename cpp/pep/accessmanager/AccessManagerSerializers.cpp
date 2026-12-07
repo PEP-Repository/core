@@ -6,7 +6,7 @@
 #include <pep/elgamal/ElgamalSerializers.hpp>
 #include <pep/morphing/MorphingSerializers.hpp>
 #include <pep/auth/UserGroupSerializers.hpp>
-#include <pep/crypto/CryptoSerializers.hpp>
+#include <pep/crypto/X509Serializers.hpp>
 #include <pep/rsk/RskSerializers.hpp>
 #include <pep/accessmanager/AccessManagerMessages.hpp> // for IndexedTicket2, EncryptionKeyRequest, ColumnAccess, ...
 #include <pep/auth/UserGroup.hpp>

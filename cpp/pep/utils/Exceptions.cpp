@@ -4,7 +4,7 @@
 #include <boost/exception/diagnostic_information.hpp>
 #include <boost/exception/exception.hpp>
 #include <boost/system/system_error.hpp>
-#include <boost/config.hpp> // IWYU pragma: keep (for BOOST_NO_RTTI)
+#include <boost/config.hpp>
 
 #ifndef _WIN32
 // Assume that cxxabi is available on *nix/Mac

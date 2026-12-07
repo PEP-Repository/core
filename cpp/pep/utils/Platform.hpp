@@ -1,8 +1,6 @@
 #pragma once
 
 // This header provides platform-specific (system) functions, such as timegm and htonl, in a portable way.
-// Have include-cleaner consider its (system) includes to be provided by this header.
-// IWYU pragma: begin_exports
 
 #ifdef _WIN32
 
@@ -44,5 +42,3 @@ inline time_t timegm(tm *tm) noexcept {
 #endif
 
 #endif
-
-// IWYU pragma: end_exports

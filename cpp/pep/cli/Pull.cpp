@@ -4,7 +4,7 @@
 
 #include <boost/algorithm/string/join.hpp>
 
-#include <algorithm> // IWYU pragma: keep (used in assert)
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <ranges>

@@ -13,7 +13,7 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <typeinfo> // IWYU pragma: keep (required for typeid)
+#include <typeinfo>
 #include <utility>
 #include <vector>
 

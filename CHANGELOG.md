@@ -4,7 +4,12 @@
 
 - repo#42: description
 
-## Changes in upcoming release (1.9)
+## Changes in upcoming release (1.10)
+
+---------------
+*Past changes, do not edit (except by person doing release):*
+
+## Release 1.9
 
 - The server applications now shut down cleanly and exit with code 0 when they receive SIGINT (Ctrl+C) or SIGTERM (e.g. from `docker stop`), instead of being killed by the signal.
 
@@ -12,7 +17,7 @@
 
 - core#2705: Support for Intel (x86) Macs will be discontinued on March 1, 2027. On Intel Macs, pepAssessor, pepLogon and pepcli now print a warning about this to the console when started. pepAssessor also shows it on its login window, and the PEP Download Tool and PEP Upload Tool show it in a pop-up.
 
-- docker-build#40: After March 1, 2027, the minimum supported macOS version will be 15.0 (Sequoia) instead of 13.3 (Ventura). Older versions than Sequoia are not supported by Apple anymore. In exceptional cases, one can still use the PEP Docker image.
+- docker-build#40: The minimum supported macOS version is now 15.0 (Sequoia) instead of 13.3 (Ventura). Older versions than Sequoia are not supported by Apple anymore. In exceptional cases, one can still use the PEP Docker image.
 
 - core#2962: `pepcli pseudonym convert` no longer requires access to the subject associated with the pseudonym.
 
@@ -32,15 +37,13 @@
 
 - core#2313: Added `pepcli redact` suite of commands, which irrecoverably remove cell versions from the repository.
 
+- core#2964: Release builds now support `--loglevel` below `info`. The weblib now has a parameter to set the loglevel on initialization, defaulting to `info`.
+
 **MANUAL CHANGES REQUIRED**:
 
 - core!2527: For projects using nginx (e.g. for s3proxy), modify `etc/params/proxy` to change `proxy_set_header Host $host;` to `proxy_set_header Host $http_host;` (or just replace by the version in pep/core>).
 - core#2313: Add a `"StorageFile": "StorageFacility.sqlite"` configuration setting to `StorageFacility.json`.
 - core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
-
----------------
-*Past changes, do not edit (except by person doing release):*
-
 
 ## Release 1.8
 

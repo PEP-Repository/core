@@ -1,6 +1,6 @@
 #pragma once
 
-#include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509IdentityFiles.hpp>
 #include <pep/networking/EndPoint.hpp>
 #include <pep/networking/Protocol.hpp>
 #include <pep/networking/TcpBasedProtocol.hpp>

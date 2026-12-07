@@ -1,8 +1,8 @@
 #include <pep/application/CommandLineSwitchAnnouncement.hpp>
 
-#include <algorithm> // IWYU pragma: keep (used in assert)
+#include <algorithm>
 #include <cassert>
-#include <cctype> // IWYU pragma: keep (used in assert)
+#include <cctype>
 #include <string>
 
 namespace pep {

@@ -1,8 +1,8 @@
 #include <pep/messaging/BinaryProtocol.hpp>
-#include <pep/networking/Tcp.hpp> // IWYU pragma: keep (used with UNENCRYPTED_MESSAGING)
+#include <pep/networking/Tcp.hpp>
 #include <pep/networking/Tls.hpp>
-#include <pep/utils/Log.hpp> // IWYU pragma: keep (used with UNENCRYPTED_MESSAGING)
-#include <pep/crypto/X509Certificate.hpp> // for X509IdentityFiles
+#include <pep/utils/Log.hpp>
+#include <pep/crypto/X509IdentityFiles.hpp>
 #include <pep/networking/EndPoint.hpp>
 #include <pep/networking/Protocol.hpp>
 

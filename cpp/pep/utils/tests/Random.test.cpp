@@ -9,9 +9,9 @@
 #include <functional>
 #include <ios>
 #include <istream>
-#include <limits> // IWYU pragma: keep (used in assert)
+#include <limits>
 #include <string>
-#include <utility> // IWYU pragma: keep (used in assert)
+#include <utility>
 
 namespace {
 

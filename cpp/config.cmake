@@ -104,6 +104,22 @@ if(MSVC)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /D_SILENCE_FPOS_SEEKPOS_DEPRECATION_WARNING")
 endif()
 
+# Static (and object) libraries don't need the libraries they link to, to be built before them: only executables and
+# shared libraries do. Without this, MSBuild (the Visual Studio generator) builds our static libraries one after the other,
+# since it only starts building a project when all projects that it references are completely built.
+# CMake keeps dependencies that are needed, e.g. on libraries that generate sources (pepProtolib) or have build events.
+# See https://cmake.org/cmake/help/latest/prop_tgt/OPTIMIZE_DEPENDENCIES.html.
+# Measured for a clean Debug build with Visual Studio: 406 -> 363 s. Ninja doesn't build libraries in this order anyway.
+set(CMAKE_OPTIMIZE_DEPENDENCIES ON)
+
+if(MSVC AND NOT DEFINED CMAKE_MSVC_DEBUG_INFORMATION_FORMAT)
+  # Put debug information in the object files (/Z7), instead of in one PDB per target that all compiler processes of that target
+  # write to via mspdbsrv.exe (/Zi, CMake's default). The linker still creates a PDB for each executable.
+  # This is needed to share a precompiled header between targets efficiently (see PEP_PRECOMPILE_HEADERS in pep/CMakeLists.txt):
+  # with /Zi, CMake adds a build event to each target to copy the PDB of the PCH, which also defeats CMAKE_OPTIMIZE_DEPENDENCIES.
+  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+endif()
+
 option(WITH_TESTS "Build tests" ON)
 if(NOT WITH_TESTS)
   message(STATUS "WITH_TESTS=${WITH_TESTS}")
