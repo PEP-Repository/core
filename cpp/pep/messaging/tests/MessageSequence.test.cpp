@@ -1,18 +1,27 @@
 #include <pep/messaging/MessageSequence.hpp>
+#include <pep/serialization/Error.hpp>
 #include <pep/serialization/ErrorSerializer.hpp>
+#include <pep/serialization/Serialization.hpp>
 #include <pep/utils/Exceptions.hpp>
 #include <pep/utils/Filesystem.hpp>
 #include <pep/utils/Generator.hpp>
 #include <pep/utils/Random.hpp>
 #include <pep/utils/TestError.hpp>
 
-#include <gtest/gtest.h>
-
 #include <rxcpp/operators/rx-concat_map.hpp>
 
+#include <gtest/gtest.h>
+
 #include <algorithm>
+#include <cstddef>
+#include <exception>
 #include <format>
 #include <fstream>
+#include <ios>
+#include <memory>
+#include <ranges>
+#include <string>
+#include <utility>
 #include <vector>
 
 TEST(MessageSequence, IStreamIsBatchedLazily) {

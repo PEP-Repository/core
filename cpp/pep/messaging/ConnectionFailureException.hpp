@@ -2,6 +2,9 @@
 
 #include <boost/system/errc.hpp>
 
+#include <stdexcept>
+#include <string>
+
 namespace pep::messaging {
 
 class ConnectionFailureException : public std::runtime_error {
@@ -16,6 +19,5 @@ public:
 
   static ConnectionFailureException ForVersionCheckFailure(const std::string& message) { return ConnectionFailureException(boost::system::errc::wrong_protocol_type, message); }
 };
-
 
 }

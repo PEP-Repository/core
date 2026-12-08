@@ -524,13 +524,14 @@ execute . mkdir -p "$DEST_DIR"
 
 ####################
 
-if should_run_test dump-shadow; then
-  execute . "$BUILD_DIR/cpp/pep/apps/$BUILD_MODE/pepDumpShadowAdministration" --loglevel "$CLIENT_LOGLEVEL" dump ShadowAdministration.key registrationserver/ShadowShortPseudonyms.sqlite
-fi
-
-####################
-
 if should_run_test watchdog; then
+  if should_run_test redaction > /dev/null ; then
+    # Prevent Watchdog from reporting redacted canary versions as missing.
+    # We'd have liked to sync the canaries in the "redaction" test, but can't because
+    # pepcli_tests.bash doesn't (seem to) have anything to do with Watchdog.
+    execute watchdog "$BUILD_DIR/go/src/pep.cs.ru.nl/pep-watchdog/pep-watchdog" -sync-canaries
+  fi
+  
   execute watchdog "$BUILD_DIR/go/src/pep.cs.ru.nl/pep-watchdog/pep-watchdog" -oneshot -instant-stressor
 fi
 
@@ -545,10 +546,17 @@ if should_run_test weblib; then
       "name": "WasmTestColumnGroup",
       "columns": [ "WasmTestColumn" ],
       "cgars": { "Research Assessor": [ "read", "write" ] }
+    }, {
+      "name": "WasmTestMetaColumnGroup",
+      "columns": [ "WasmTestMetaColumn" ],
+      "cgars": { "Research Assessor": [ "read-meta", "write-meta" ] }
     }],
     "subjectGroups": [{
       "name": "WasmTestSubjectGroup",
       "pgars": { "Research Assessor": [ "enumerate", "access" ] }
+    }, {
+      "name": "WasmTestEnumerateSubjectGroup",
+      "pgars": { "Research Assessor": [ "enumerate" ] }
     }]
   }'
 
@@ -556,6 +564,9 @@ if should_run_test weblib; then
 
   pepcli --oauth-token-group "Research Assessor" store -p WasmTestSubjectSmall -c WasmTestColumn \
     -d 'Some small test data!' --metadataxentry "$(pepcli xentry --name fileExtension --payload .small)"
+  # Research Assessor can write this cell (implied by write-meta) and see its metadata, but cannot read its data
+  pepcli --oauth-token-group "Research Assessor" store -p WasmTestSubjectSmall -c WasmTestMetaColumn \
+    -d 'Unreadable test data' --metadataxentry "$(pepcli xentry --name fileExtension --payload .meta)"
 
   # Around 2MB
   # Ignore SIGPIPE (141) because output is cut off
@@ -566,6 +577,23 @@ if should_run_test weblib; then
 
   pepcli --oauth-token-group "Data Administrator" ama group addTo WasmTestSubjectGroup WasmTestSubjectSmall
   pepcli --oauth-token-group "Data Administrator" ama group addTo WasmTestSubjectGroup WasmTestSubjectLarge
+
+  # Reference IDs (short pseudonyms) for WasmTestSubjectSmall, to find it by. Like in the registration test, store
+  # placeholders for the Castor ones first: this environment has no Castor connection to create those
+  mapfile -t castor_columns < <(jq --raw-output '.short_pseudonyms[] | select(.castor) | .column' \
+    "$DATA_DIR/accessmanager/GlobalConfiguration.json")
+  pepcli --oauth-token-group "Access Administrator" ama cgar create ShortPseudonyms "Research Assessor" write
+  for column in "${castor_columns[@]}"; do
+    pepcli --oauth-token-group "Research Assessor" store -p WasmTestSubjectSmall -c "$column" \
+      -d CastorPlaceholder --file-extension .txt
+  done
+  pepcli --oauth-token-group "Access Administrator" ama cgar remove ShortPseudonyms "Research Assessor" write
+  # For a subject with short pseudonyms but no ParticipantIdentifier cell, like WasmTestSubjectSmall (never registered,
+  # only stored to), ensure-complete would store that identifier, which Research Assessor may not write. Store it here,
+  # so ensure-complete only generates the missing short pseudonyms
+  write_registration_server_cell ParticipantIdentifier store -p WasmTestSubjectSmall -d WasmTestSubjectSmall \
+    --file-extension .txt
+  pepcli --oauth-token-group "Research Assessor" register ensure-complete WasmTestSubjectSmall
 
   trace mkdir -p ./dist-test/
   trace cp "$DATA_DIR"/{client/{ClientConfig.json,ShadowAdministration.pub},keyserver/OAuthTokenSecret.json} "$PKI_DIR_ON_HOST/rootCA.cert" ./dist-test/

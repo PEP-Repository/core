@@ -3,13 +3,36 @@
 #include <pep/accessmanager/AccessManagerMessages.hpp>
 #include <pep/accessmanager/AmaMessages.hpp>
 #include <pep/accessmanager/UserMessages.hpp>
+#include <pep/async/FakeVoid.hpp>
 #include <pep/async/WorkerPool.hpp>
+#include <pep/auth/ServerTraits.hpp>
+#include <pep/elgamal/ElgamalEncryption.hpp> // for ElgamalPrivateKey
 #include <pep/key-components/KeyComponentServer.hpp>
 #include <pep/keyserver/KeyServerProxy.hpp>
+#include <pep/messaging/MessageHeader.hpp> // for messaging::MaxSizeOfMessage
+#include <pep/messaging/MessageSequence.hpp>
+#include <pep/metrics/RegisteredMetrics.hpp>
+#include <pep/networking/EndPoint.hpp>
+#include <pep/server/ChecksumChain.hpp>
 #include <pep/structure/GlobalConfiguration.hpp>
+#include <pep/ticketing/TicketingMessages.hpp> // for SignedTicketRequest2
+#include <pep/transcryptor/TranscryptorMessages.hpp> // for TranscryptorResponse
 #include <pep/transcryptor/TranscryptorProxy.hpp>
+#include <pep/utils/Configuration_fwd.hpp>
 
+#include <prometheus/registry.h>
+
+#include <boost/asio/io_context.hpp>
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace pep {
 
@@ -66,13 +89,26 @@ public:
 
 protected:
   std::optional<std::filesystem::path> getStoragePath() override;
-  std::unordered_set<std::string> getAllowedChecksumChainRequesters() override;
-  std::vector<std::string> getChecksumChainNames() const override;
-  void computeChecksumChainChecksum(
-    const std::string& chain, std::optional<uint64_t> maxCheckpoint,
-    uint64_t& checksum, uint64_t& checkpoint) override;
+  const ChecksumChains& checksumChains() const noexcept override;
 
 private:
+  /// Internal state shared by all phases of handleTicketRequest2.
+  struct TicketRequestContext;
+
+  /// Authenticate the request, check access to the columns and subject groups,
+  /// and resolve subject groups to individual pseudonyms.
+  std::shared_ptr<TicketRequestContext> admitTicketRequest(SignedTicketRequest2);
+
+  /// Re-randomize the pseudonyms that came from the database and ask the Transcryptor to finish the RSK
+  rxcpp::observable<TranscryptorResponse> transcryptTicketRequest(std::shared_ptr<TicketRequestContext>);
+
+  /// Check access per subject and register pseudonyms that are new to the database.
+  /// \return the Transcryptor's log id, needed to have it log the issued ticket
+  std::string identifyTicketRequestSubjects(TicketRequestContext&, TranscryptorResponse);
+
+  /// Sign the ticket and have the Transcryptor log and co-sign it
+  rxcpp::observable<messaging::MessageSequence> issueTicketRequest(std::shared_ptr<TicketRequestContext>, std::string transcryptorLogId, std::function<std::chrono::duration<double>()> elapsedTime);
+
   messaging::MessageBatches handleTicketRequest2(std::shared_ptr<SignedTicketRequest2> pClientRequest);
   messaging::MessageBatches handleEncryptionKeyRequest(std::shared_ptr<SignedEncryptionKeyRequest> pClientRequest);
   messaging::MessageBatches handleAmaMutationRequest(std::shared_ptr<SignedAmaMutationRequest> pRequest);
@@ -88,7 +124,9 @@ private:
   messaging::MessageBatches handleMigrateUserDbToAccessManagerRequest(std::shared_ptr<SignedMigrateUserDbToAccessManagerRequest> signedRequest, messaging::MessageSequence chunksObservable);
   messaging::MessageBatches handleFindUserRequest(std::shared_ptr<SignedFindUserRequest> signedRequest);
 
+  /// \note Structure metadata functionality is being reworked. Expect breaking changes. Metadata stored now may not be retrievable in the new version.
   messaging::MessageBatches handleStructureMetadataRequest(std::shared_ptr<SignedStructureMetadataRequest> request);
+  /// \note Structure metadata functionality is being reworked. Expect breaking changes. Metadata stored now may not be retrievable in the new version.
   messaging::MessageBatches handleSetStructureMetadataRequest(std::shared_ptr<SignedSetStructureMetadataRequest> request, messaging::MessageSequence chunks);
 
   /// A single method that performs both the adding and the removal of participants in pgroups for a given AmaMutationRequest.

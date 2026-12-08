@@ -2,23 +2,8 @@
 # Depends on no other PEP libraries (but requires some external ones).
 # Provides support code for testing library (also defined in this file).
 
-if((CMAKE_BUILD_TYPE STREQUAL "Release") OR
-   (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo"))
-  set(DEFAULT_LOGGING info)
-  message("Note: log statements with severity less than ${DEFAULT_LOGGING} are left out")
-else()
-  set(DEFAULT_LOGGING verbose)
-endif()
-# Supports with capitalized and lowercase names
-set(LOGGING ${DEFAULT_LOGGING} CACHE STRING
-        "Logging statements to compile into binaries.  (Note: there are also runtime filters.)")
-
-# Change first letter to uppercase for enum member
-capitalize_only_first_letter("${LOGGING}" logging_enum)
-
-add_definitions(-DPEP_COMPILED_MIN_LOG_SEVERITY=${logging_enum})
-
 add_library(${PROJECT_NAME}Utilslib
+    Action.hpp
     ApplicationMetrics.cpp ApplicationMetrics.hpp
     Attributes.hpp
     Base64.cpp Base64.hpp
@@ -35,6 +20,7 @@ add_library(${PROJECT_NAME}Utilslib
     Exceptions.cpp Exceptions.hpp
     File.cpp File.hpp
     Filesystem.cpp Filesystem.hpp
+    FlagNames.hpp
     Generator.hpp
     Hmac.hpp
     Hasher.cpp Hasher.hpp
@@ -113,6 +99,7 @@ if(WITH_TESTS)
   target_link_libraries(${PROJECT_NAME}Testinglib
     ${PROJECT_NAME}Utilslib
     GTest::gtest
+    GTest::gmock # required by some gtest features
   )
   verify_headers_standalone(${PROJECT_NAME}Testinglib)
 endif()
@@ -151,10 +138,12 @@ function(add_unit_tests libname)
 
     if(ENABLE_TEST_DISCOVERY)
       include(GoogleTest)
+      # Discover tests when CTest runs, instead of running every test executable after each build that touches it,
+      # which (with the Visual Studio generator) means after every build, even when nothing changed.
       if(DEFINED AUT_EXTRA_ARGS)
-        gtest_discover_tests(${PROJECT_NAME}${libname}UnitTests DISCOVERY_TIMEOUT 60 EXTRA_ARGS "${AUT_EXTRA_ARGS}")
+        gtest_discover_tests(${PROJECT_NAME}${libname}UnitTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 EXTRA_ARGS "${AUT_EXTRA_ARGS}")
       else()
-        gtest_discover_tests(${PROJECT_NAME}${libname}UnitTests DISCOVERY_TIMEOUT 60)
+        gtest_discover_tests(${PROJECT_NAME}${libname}UnitTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60)
       endif()
     endif()
   endif()

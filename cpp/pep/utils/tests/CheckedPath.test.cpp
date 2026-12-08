@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <stdexcept>
+
 using namespace pep;
 
 namespace {
@@ -54,6 +57,14 @@ TEST(CheckedFileName, concat) {
 #ifdef _WIN32
   EXPECT_THROW((void) (CheckedFileName("NU") + "L"), std::invalid_argument);
 #endif
+}
+
+// Check that these operations do not trigger ambiguity warnings / errors.
+[[maybe_unused]] void CheckConversionCompiles() {
+  [[maybe_unused]] std::filesystem::path p(CheckedPath::FromTrusted("abc"));
+  p = CheckedPath::FromTrusted("abc");
+  const auto checkedConst = CheckedPath::FromTrusted("abc");
+  p = checkedConst;
 }
 
 }

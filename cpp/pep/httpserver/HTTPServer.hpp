@@ -2,12 +2,16 @@
 
 #include <pep/async/IoContext_fwd.hpp>
 #include <pep/networking/HTTPMessage.hpp>
-#include <unordered_map>
+
+#include <rxcpp/rx-lite.hpp>
+
+#include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
-
-#include <filesystem>
-#include <rxcpp/rx-lite.hpp>
+#include <optional>
+#include <string>
+#include <unordered_map>
 
 struct mg_context; // Forward declares a type provided by CivetWeb
 
@@ -18,6 +22,7 @@ struct HttpRequestHandlerParams;
 class HTTPServer {
 public:
   HTTPServer(uint16_t port, std::shared_ptr<boost::asio::io_context> io_context, std::optional<std::filesystem::path> tlsCertificate=std::nullopt);
+  /// Stops synchronously if the I/O context has stopped, and asynchronously (see asyncStop) otherwise.
   ~HTTPServer() noexcept;
 
   using BasicHandler = std::function<HTTPResponse(const HTTPRequest&, std::string remoteIp)>;

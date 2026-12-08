@@ -1,8 +1,10 @@
 #include <pep/messaging/MessageHeader.hpp>
 #include <pep/utils/BuildFlavor.hpp>
 #include <pep/utils/Platform.hpp>
+#include <pep/messaging/MessageProperties.hpp>
 #include <format>
 #include <stdexcept>
+#include <cstddef>
 
 namespace pep::messaging {
 

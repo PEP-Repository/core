@@ -1,7 +1,5 @@
 #include <pep/utils/Exceptions.hpp>
-#include <pep/utils/Log.hpp>
 
-#include <boost/system/error_code.hpp>
 #include <boost/core/demangle.hpp>
 #include <boost/exception/diagnostic_information.hpp>
 #include <boost/exception/exception.hpp>
@@ -16,6 +14,8 @@
 #include <exception>
 #include <typeinfo>
 #include <utility>
+#include <cassert>
+#include <string>
 
 namespace pep {
 

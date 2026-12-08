@@ -1,9 +1,17 @@
 #pragma once
 
 #include <pep/accessmanager/AccessManagerMessages.hpp>
-#include <pep/database/Record.hpp>
+#include <pep/database/UnixMillis.hpp>
 #include <pep/rsk-pep/Pseudonyms.hpp>
 #include <pep/structure/ColumnName.hpp>
+
+#include <compare>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <vector>
 
 namespace pep {
 // All record types also have an acssociated struct type containing only the data about the columns, access modes, etc. So no tombstones, timestamps, seqno's, and other metadata.

@@ -1,3 +1,4 @@
+#include <pep/rsk-pep/Pseudonyms.hpp>
 #include <pep/storagefacility/EntryName.hpp>
 
 #include <gtest/gtest.h>

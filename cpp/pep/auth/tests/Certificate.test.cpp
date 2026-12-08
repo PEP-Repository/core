@@ -1,6 +1,11 @@
 #include <pep/auth/Certificate.hpp>
 #include <pep/crypto/tests/X509Certificate.Samples.test.hpp>
+#include <pep/crypto/AsymmetricKey.hpp>
+#include <pep/crypto/X509Certificate.hpp>
+#include <pep/crypto/X509CertificateSigningRequest.hpp>
 #include <gtest/gtest.h>
+
+#include <string>
 
 using namespace std::literals;
 

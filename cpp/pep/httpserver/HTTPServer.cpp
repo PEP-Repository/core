@@ -2,13 +2,28 @@
 
 #include <pep/async/OnAsio.hpp>
 #include <pep/async/SingleWorker.hpp>
-#include <pep/utils/Exceptions.hpp>
 #include <pep/utils/Log.hpp>
+#include <pep/networking/HTTPMessage.hpp>
+#include <pep/networking/HttpMethod.hpp>
 
 #include <civetweb.h>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/executor_work_guard.hpp> // for boost::asio::make_work_guard
 #include <span>
 #include <sstream>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <rxcpp/rx-lite.hpp>
 
 namespace pep {
 
@@ -85,7 +100,7 @@ int requestHandler(struct mg_connection *conn, void *cbdata)
 
   PEP_LOG(LogTag, Severity::Debug) << "Request handler matches request. Start handling the request";
   try {
-    std::map<std::string, std::string, CaseInsensitiveCompare> headers;
+    HTTPMessage::HeaderMap headers;
     std::span rawHeaders(requestInfo->http_headers, static_cast<size_t>(requestInfo->num_headers));
     for (const auto& header : rawHeaders) {
       const auto& [it, isNew] = headers.try_emplace(header.name, header.value);
@@ -181,6 +196,12 @@ HTTPServer::HTTPServer(uint16_t port, std::shared_ptr<boost::asio::io_context> i
 }
 
 HTTPServer::~HTTPServer() noexcept {
+  if (ctx_ != nullptr && ioContext_->stopped()) {
+    // With the I/O context stopped, the deadlock described in asyncStop can't occur. Stopping synchronously keeps
+    // cleanup from running while the application exits, when e.g. logging is no longer available.
+    mg_stop(std::exchange(ctx_, nullptr));
+    return;
+  }
   asyncStop();
 }
 

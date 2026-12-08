@@ -4,10 +4,13 @@
 
 #include <gtest/gtest.h>
 
+#include <concepts>
+#include <cstddef>
 #include <memory>
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace pep;

@@ -3,10 +3,21 @@
 #include <pep/application/CommandLineHelp.hpp>
 #include <pep/application/CommandLineValue.hpp>
 #include <pep/application/CommandLineValueParser.hpp>
+#include <pep/utils/Timestamp.hpp>
 
-#include <filesystem>
+#include <algorithm>
+#include <any>
 #include <cassert>
+#include <chrono>
+#include <filesystem>
+#include <optional>
+#include <ostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace pep {
 namespace commandline {
@@ -274,7 +285,15 @@ void ValueSpecificationTemplate<Derived, T>::writeHelpText(std::ostream& destina
       values << delimiter << Format<T>()(entry);
       delimiter = ", ";
     }
-    WriteHelpItemSupplement(destination, "Value must be one of: " + std::move(values).str());
+    auto text = std::move(values).str();
+    if (allowed_->size() == 1U) {
+      text = '"' + text + '"';
+    }
+    else {
+      assert(!allowed_->empty());
+      text = "one of: " + text;
+    }
+    WriteHelpItemSupplement(destination, "Value must be " + text);
   }
   if (default_.has_value()) {
     std::ostringstream text;

@@ -2,6 +2,22 @@
 #include <pep/messaging/BinaryProtocol.hpp>
 #include <pep/utils/Configuration.hpp>
 #include <pep/utils/Exceptions.hpp>
+#include <pep/crypto/X509Certificate.hpp> // for X509RootCertificates
+#include <pep/crypto/X509IdentityFiles.hpp>
+#include <pep/messaging/Connection.hpp>
+#include <pep/messaging/Node.hpp>
+#include <pep/server/Server.hpp>
+#include <pep/utils/Event.hpp>
+#include <pep/utils/LifeCycler.hpp>
+#include <pep/utils/Log.hpp> // for Severity
+
+#include <boost/asio/io_context.hpp>
+
+#include <cstdint>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace pep {
 
@@ -65,8 +81,9 @@ void NetworkedServer::start() {
       [](std::exception_ptr error) {
         PEP_LOG(LogTag, Severity::Error) << "Server networking failed due to " << GetExceptionMessage(error);
       },
-      []() {
-        assert(false); // Should never occur because we don't invoke network_.shutdown()
+      [this]() {
+        // Happens when this NetworkedServer is destroyed
+        PEP_LOG(LogTag, Severity::Info) << server_->describe() << " no longer accepts network connections";
       });
 
   ioContext_->run();

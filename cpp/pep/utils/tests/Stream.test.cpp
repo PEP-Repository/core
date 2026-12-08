@@ -1,8 +1,16 @@
 #include <pep/utils/OpenSSLHasher.hpp>
 #include <pep/utils/Random.hpp>
 #include <pep/utils/Stream.hpp>
-#include <boost/algorithm/hex.hpp>
+
 #include <gtest/gtest.h>
+
+#include <boost/algorithm/hex.hpp>
+
+#include <cstddef>
+#include <ios>
+#include <istream>
+#include <sstream>
+#include <string>
 
 TEST(Stream, Cropped) {
   constexpr std::streamsize max = 46;
@@ -51,4 +59,32 @@ TEST(Stream, Hashing) {
   EXPECT_EQ(value, extracted) << "Input data was mangled by streaming";
 
   EXPECT_EQ(hash, hasher.digest()) << "Streamed hashing produced incorrect result";
+}
+
+TEST(Stream, View) {
+  const std::string value = "0123456789";
+  pep::ViewIStreamBuf buffer(value);
+  std::istream source(&buffer);
+
+  std::string extracted(4U, '\0');
+  source.read(extracted.data(), static_cast<std::streamsize>(extracted.size()));
+  EXPECT_EQ("0123", extracted);
+  EXPECT_EQ(4, static_cast<std::streamoff>(source.tellg()));
+
+  source.seekg(-2, std::ios_base::end);
+  EXPECT_EQ(8, static_cast<std::streamoff>(source.tellg()));
+  extracted.assign(value.size(), '\0');
+  source.read(extracted.data(), static_cast<std::streamsize>(extracted.size()));
+  EXPECT_TRUE(source.eof()) << "Should have exhausted input data";
+  EXPECT_EQ(2, source.gcount());
+  EXPECT_EQ("89", extracted.substr(0U, 2U));
+
+  source.clear();
+  source.seekg(3);
+  EXPECT_EQ('3', source.get());
+  source.seekg(1, std::ios_base::cur);
+  EXPECT_EQ('5', source.get());
+
+  source.seekg(11);
+  EXPECT_TRUE(source.fail()) << "Should not be able to seek past the end";
 }

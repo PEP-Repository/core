@@ -1,6 +1,9 @@
 #pragma once
 
+#include <pep/cli/CliApplication.hpp>
 #include <pep/cli/Command.hpp>
+
+#include <memory>
 
 namespace pep::cli {
 
@@ -16,6 +19,7 @@ std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandMetrics(CliApplicat
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandPing(CliApplication& parent);
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandPseudonym(CliApplication& parent);
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandPull(CliApplication& parent);
+std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandRedact(CliApplication& parent);
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandQuery(CliApplication& parent);
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandRegister(CliApplication& parent);
 std::shared_ptr<ChildCommandOf<CliApplication>> CreateCommandServer(CliApplication& parent);

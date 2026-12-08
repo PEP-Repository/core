@@ -3,6 +3,22 @@
 #include <algorithm>
 #include <ranges>
 #include <sstream>
+#include <array>
+#include <cassert>
+#include <chrono>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <functional>
+#include <initializer_list>
+#include <memory>
+#include <optional>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -11,9 +27,13 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/url/pct_string_view.hpp>
 #include <boost/url/url_view.hpp>
+#include <boost/algorithm/string/predicate.hpp> // for boost::iequals
+#include <boost/asio/io_context.hpp>
+#include <boost/url/url.hpp>
 
 #include <rxcpp/operators/rx-observe_on.hpp>
 #include <rxcpp/operators/rx-on_error_resume_next.hpp>
+#include <rxcpp/rx-lite.hpp>
 
 #include <pep/auth/OAuthError.hpp>
 #include <pep/auth/UserGroup.hpp>
@@ -29,6 +49,10 @@
 #include <pep/authserver/AuthserverBackend.hpp>
 #include <pep/utils/Random.hpp>
 #include <pep/utils/ChronoUtil.hpp>
+#include <pep/httpserver/HTTPServer.hpp>
+#include <pep/networking/HTTPMessage.hpp>
+#include <pep/serialization/Error.hpp>
+#include <pep/utils/Paths.hpp>
 
 using namespace std::literals;
 using namespace std::ranges;
@@ -97,7 +121,7 @@ bool CompareRedirectUris(boost::urls::url_view providedRedirectUri, boost::urls:
   return registeredRedirectUri.buffer() == providedRedirectUri.buffer();
 }
 
-HTTPResponse MakeHttpResponse(const std::string& status, const std::string& body, std::string pageType, std::map<std::string, std::string, CaseInsensitiveCompare> headers = std::map<std::string, std::string, CaseInsensitiveCompare>()) {
+HTTPResponse MakeHttpResponse(const std::string& status, const std::string& body, std::string pageType, HTTPMessage::HeaderMap headers = {}) {
   // Adds headers for all HTTP responses
   pageType.append(";charset=UTF-8");
   headers.emplace("Content-Type", pageType);

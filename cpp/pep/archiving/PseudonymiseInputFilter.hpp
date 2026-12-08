@@ -1,13 +1,19 @@
 #pragma once
 
-#include <array>
-#include <cassert>
-#include <ios>
-#include <string>
-
 #include <boost/iostreams/char_traits.hpp>
 #include <boost/iostreams/concepts.hpp>
 #include <boost/iostreams/operations.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ios>
+#include <limits>
+#include <string>
 
 namespace pep {
 class PseudonymiseInputFilter : public boost::iostreams::multichar_input_filter {

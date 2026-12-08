@@ -2,9 +2,11 @@
 
 #include <pep/utils/NormalizedTypeNaming.hpp>
 
+#include <concepts>
 #include <ostream>
 #include <ranges>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 

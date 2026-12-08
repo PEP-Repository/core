@@ -527,6 +527,9 @@ message TicketRequest2 {
   // Polymorphic pseudonyms of individual subjects to request access to.
   repeated ElgamalEncryption access_subjects = 3;
 
+  // Additional polymorphic pseudonyms to be translated, without requesting access to the subject
+  repeated ElgamalEncryption reference_subjects = 8;
+
   // Column-groups to request access to.
   repeated string column_groups = 4;
 
@@ -577,6 +580,9 @@ message Ticket2 {
 
   // The local pseudonyms of the participants to which access was granted.
   repeated LocalPseudonyms access_subjects = 3;
+
+  // Additional local pseudonyms for which NO access was granted (pure translation).
+  repeated LocalPseudonyms reference_subjects = 6;
 
   // The columns to which access was granted.
   repeated string columns = 4;
@@ -801,6 +807,9 @@ message DataHistoryEntry2 {
 
   // (Encrypted) storage facility ID. If empty, this history entry represents a deletion
   bytes id = 4;
+
+  // If the entry is redacted: the timestamp at which the cycle was applied
+  Timestamp redacted_at = 5;
 }
 
 message DataHistoryResponse2 {
@@ -820,6 +829,49 @@ message DataSizeResponse {
   uint64 block_size = 1;
   uint64 total_blocks = 2;
   uint64 rolling_blocks = 3;
+  uint64 redacted_blocks = 4;
+}
+
+message RedactionCycle {
+  uint32 id = 1;
+  string name = 2;
+  Timestamp announced = 3;
+  Timestamp applied = 4;
+  Timestamp completed = 5;
+}
+
+message RedactionListRequest {}
+
+message SignedRedactionListRequest {
+  Signature signature = 1;
+  bytes data = 2;
+}
+
+message RedactionAnnounceRequest {
+  string name = 1;
+}
+
+message SignedRedactionAnnounceRequest {
+  Signature signature = 1;
+  bytes data = 2;
+}
+
+message RedactionCancelRequest {
+  uint32 id = 1;
+}
+
+message SignedRedactionCancelRequest {
+  Signature signature = 1;
+  bytes data = 2;
+}
+
+message RedactionConfirmationRequest {
+  uint32 id = 1;
+}
+
+message SignedRedactionConfirmationRequest {
+  Signature signature = 1;
+  bytes data = 2;
 }
 
 // Protocol buffer definition behind the opaque identifiers used by the

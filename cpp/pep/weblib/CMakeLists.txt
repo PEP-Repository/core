@@ -1,6 +1,5 @@
 # Common files
 add_library(${PROJECT_NAME}WebCommonlib
-    BlobMessageBatches.cpp BlobMessageBatches.hpp
     Emscripten_fwd.hpp
     EmscriptenMapBinding.hpp
     EmscriptenValPtr.cpp EmscriptenValPtr.hpp
@@ -9,6 +8,7 @@ add_library(${PROJECT_NAME}WebCommonlib
     ObservableStream.cpp ObservableStream.hpp
     ObservableStreamHelpers.cpp ObservableStreamHelpers.hpp
     OnEmscriptenThread.cpp OnEmscriptenThread.hpp
+    ReadableStreamMessageBatches.cpp ReadableStreamMessageBatches.hpp
     SetTimeout.cpp SetTimeout.hpp
     ThreadPrintable.cpp ThreadPrintable.hpp
     WeblibApiPromise.cpp WeblibApiPromise.hpp
@@ -18,6 +18,14 @@ target_link_libraries(${PROJECT_NAME}WebCommonlib
     -lembind # Explicit -l for CMAKE_LINK_LIBRARIES_ONLY_TARGETS
 )
 verify_headers_standalone(${PROJECT_NAME}WebCommonlib)
+
+if(ENABLE_COVERAGE)
+  message(STATUS "ENABLE_COVERAGE=${ENABLE_COVERAGE}, instrumenting ${PROJECT_NAME}WebCommonlib for code coverage")
+  target_compile_options(${PROJECT_NAME}WebCommonlib PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+  # PUBLIC: both ${PROJECT_NAME}Weblib and ${PROJECT_NAME}WebCommonUnitTests link these objects,
+  # so they need the profiling runtime
+  target_link_options(${PROJECT_NAME}WebCommonlib PUBLIC -fprofile-instr-generate -fcoverage-mapping)
+endif()
 
 # Executable
 add_executable(${PROJECT_NAME}Weblib
@@ -58,18 +66,6 @@ set_target_properties(${PROJECT_NAME}Weblib PROPERTIES
 
 set(PEP_WEBLIB_ENVIRONMENT "web,node" CACHE STRING "Environment(s) to build ${PROJECT_NAME}Weblib for")
 
-# Browsers refuse plain ws:// connections from a page served over https, except to localhost.
-# So a web client that is served over https must use secure WebSockets (wss://), with a publicly trusted certificate
-# We use websockify for this (see docker/websockify/). PEP's own TLS still runs inside the WSS (double encryption), TODO: fix, core#3003.
-# Plain ws:// is enough for local development on http://localhost.
-option(PEP_WEBLIB_USE_WSS "Use secure WebSockets (wss://) instead of plain ws://" OFF)
-
-if(PEP_WEBLIB_USE_WSS)
-  set(WEBSOCKET_SCHEME "wss://")
-else()
-  set(WEBSOCKET_SCHEME "ws://")
-endif()
-
 # See https://emscripten.org/docs/tools_reference/settings_reference.html
 target_link_options(${PROJECT_NAME}Weblib PRIVATE
     "-sENVIRONMENT=${PEP_WEBLIB_ENVIRONMENT}"
@@ -94,10 +90,9 @@ target_link_options(${PROJECT_NAME}Weblib PRIVATE
     -sNO_SUPPORT_LONGJMP # We're not using this
     -sTEXTDECODER=2 # Do not generate polyfill for old browsers not supporting TextDecoder
     -sFETCH # For emscripten_fetch
-    -sWEBSOCKET_URL=${WEBSOCKET_SCHEME}
     -sNO_INVOKE_RUN # We call callMain ourselves
     # noExitRuntime required for -sNO_EXIT_RUNTIME
-    -sINCOMING_MODULE_JS_API=thisProgram,noExitRuntime
+    -sINCOMING_MODULE_JS_API=thisProgram,noExitRuntime,websocket
     # Used in pep.mts
     -sEXPORTED_RUNTIME_METHODS=FS,FS_createPreloadedFile,IDBFS,callMain,ExitStatus,getExceptionMessage,incrementExceptionRefcount,decrementExceptionRefcount
     "--emit-tsd=$<TARGET_FILE_DIR:${PROJECT_NAME}Weblib>/${PROJECT_NAME}Weblib.d.mts" # Emit TypeScript declarations

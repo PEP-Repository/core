@@ -5,6 +5,10 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/asio/io_context.hpp>
 
+#include <exception>
+#include <stdexcept>
+#include <string>
+
 namespace {
 
 TEST(Exceptions, GetExceptionMessage) {

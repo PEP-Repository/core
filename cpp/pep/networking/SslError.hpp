@@ -1,6 +1,6 @@
 #pragma once
 
-#include <boost/asio/ssl/error.hpp>
+#include <boost/system/error_code.hpp>
 
 namespace pep::networking {
 

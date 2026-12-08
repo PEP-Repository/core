@@ -1,6 +1,15 @@
 #include <pep/application/Application.hpp>
 #include <pep/storagefacility/S3.hpp>
+#include <pep/application/CommandLineParameter.hpp> // for commandline::Parameters
+#include <pep/storagefacility/S3Credentials.hpp> // for s3::HttpRequest, s3::Credentials
+
 #include <boost/algorithm/string/join.hpp>
+#include <boost/url/url.hpp>
+
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <vector>
 
 using namespace pep;
 
@@ -37,7 +46,7 @@ public:
     }
     auto data = values.get<std::string>("data");
 
-    HttpRequest request(host.host(), networking::HttpMethod::Put, boost::urls::url(relative), data);
+    HttpRequest request(std::string(host.encoded_host_and_port()), networking::HttpMethod::Put, boost::urls::url(relative), data);
     request.completeHeaders();
     Credentials credentials{
       .accessKey = values.get<std::string>("identity"),

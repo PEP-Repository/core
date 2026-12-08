@@ -2,6 +2,17 @@
 #include <pep/networking/Tcp.hpp>
 #include <pep/networking/Tls.hpp>
 #include <pep/utils/Log.hpp>
+#include <pep/crypto/X509IdentityFiles.hpp>
+#include <pep/networking/EndPoint.hpp>
+#include <pep/networking/Protocol.hpp>
+
+#include <boost/asio/io_context.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace pep::messaging {
 

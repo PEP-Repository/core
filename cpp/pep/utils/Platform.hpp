@@ -1,5 +1,7 @@
 #pragma once
 
+// This header provides platform-specific (system) functions, such as timegm and htonl, in a portable way.
+
 #ifdef _WIN32
 
 #define WIN32_LEAN_AND_MEAN
@@ -25,8 +27,10 @@ inline time_t timegm(tm *tm) noexcept {
 
 #else
 #include <unistd.h>
+#include <time.h>
 #include <sys/time.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <pthread.h>

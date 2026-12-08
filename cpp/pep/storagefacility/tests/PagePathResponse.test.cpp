@@ -1,9 +1,16 @@
 #include <pep/serialization/Serialization.hpp>
+#include <pep/storagefacility/PrefixedStrings.hpp>
+#include <pep/storagefacility/StorageFacilityMessages.hpp>
 #include <pep/storagefacility/StorageFacilitySerializers.hpp>
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <variant>
 
 using namespace pep;
 

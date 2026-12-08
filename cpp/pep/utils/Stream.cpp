@@ -1,7 +1,14 @@
-#include <pep/utils/Log.hpp>
 #include <pep/utils/Stream.hpp>
 
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <ios>
+#include <streambuf>
+#include <string_view>
+
 #ifdef _WIN32
+# include <pep/utils/Log.hpp>
 # include <io.h>
 # include <fcntl.h>
 #endif
@@ -86,6 +93,52 @@ std::streamsize HashingIStreamBuf::xsgetn(char* s, std::streamsize count) {
   assert(result >= 0 && "Source streambuf reported negative number of extracted characters");
   hasher_.update(s, static_cast<size_t>(result));
   return result;
+}
+
+ViewIStreamBuf::ViewIStreamBuf(std::string_view view) : size_{static_cast<off_type>(view.size())} {
+  // The get area takes non-const pointers, but std::streambuf only writes through them on putback of a different character,
+  // which we don't support (since we don't override pbackfail).
+  auto begin = const_cast<char*>(view.data()); // NOLINT(cppcoreguidelines-pro-type-const-cast)
+  this->setg(begin, begin, begin + size_);
+}
+
+ViewIStreamBuf::pos_type ViewIStreamBuf::seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) {
+  const pos_type failure{off_type{-1}};
+  if ((which & std::ios_base::in) == 0) {
+    return failure;
+  }
+  off_type base{};
+  switch (dir) {
+  case std::ios_base::beg:
+    base = 0;
+    break;
+  case std::ios_base::cur:
+    base = this->gptr() - this->eback();
+    break;
+  case std::ios_base::end:
+    base = size_;
+    break;
+#ifdef __clang__
+// std enum seekdir will not get new members
+# pragma clang diagnostic push
+# pragma clang diagnostic ignored "-Wcovered-switch-default"
+#endif
+  default:
+#ifdef __clang__
+# pragma clang diagnostic pop
+#endif
+    return failure;
+  }
+  auto target = base + off;
+  if (target < 0 || target > size_) {
+    return failure;
+  }
+  this->setg(this->eback(), this->eback() + target, this->egptr());
+  return pos_type{target};
+}
+
+ViewIStreamBuf::pos_type ViewIStreamBuf::seekpos(pos_type pos, std::ios_base::openmode which) {
+  return this->seekoff(off_type{pos}, std::ios_base::beg, which);
 }
 
 }

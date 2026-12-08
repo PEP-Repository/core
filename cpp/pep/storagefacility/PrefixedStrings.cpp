@@ -1,6 +1,8 @@
 #include <pep/storagefacility/PrefixedStrings.hpp>
 
 #include <stdexcept>
+#include <string_view>
+#include <utility>
 
 namespace pep {
 

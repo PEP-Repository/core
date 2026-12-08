@@ -1,9 +1,17 @@
 #include <pep/storagefacility/PagePathResponseChunker.hpp>
 
+#include <pep/storagefacility/PrefixedStrings.hpp>
+#include <pep/storagefacility/StorageFacilityMessages.hpp>
+#include <pep/utils/Generator.hpp>
+#include <pep/utils/VariantUtils.hpp>
+
+#include <cstddef>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
-#include <pep/utils/VariantUtils.hpp>
+#include <variant>
+#include <vector>
 
 namespace pep {
 

@@ -184,6 +184,80 @@ fi
 
 ####################
 
+if should_run_test registration; then
+  # Completing a participant's registration makes the Registration Server generate their short pseudonyms. This
+  # environment has no Castor connection, so the server can't create the Castor participants that some short
+  # pseudonyms require. We store placeholders for those first, so that the server only generates the others.
+  short_pseudonyms="$(jq --compact-output .short_pseudonyms "$DATA_DIR/accessmanager/GlobalConfiguration.json")"
+  mapfile -t castor_columns < <(jq --raw-output '.[] | select(.castor) | .column' <<< "$short_pseudonyms")
+  mapfile -t generated_columns < <(jq --raw-output '.[] | select(.castor | not) | .column' <<< "$short_pseudonyms")
+  if [ "${#castor_columns[@]}" -eq 0 ] || [ "${#generated_columns[@]}" -eq 0 ]; then
+    fail "Expected the configuration to define both Castor and other short pseudonyms"
+  fi
+
+  registered_ids=()
+  pepcli --oauth-token-group "Access Administrator" ama cgar create ShortPseudonyms "Research Assessor" write
+  for _ in 1 2; do # Multiple participants, whose short pseudonyms must all differ
+    id="$(pepcli --oauth-token-group "Research Assessor" register id | grep "identifier:" | cut -d':' -f2 | tr -d '[:space:]')"
+    [ -n "$id" ] || fail "Could not generate a participant ID"
+    registered_ids+=("$id")
+    for column in "${castor_columns[@]}"; do
+      pepcli --oauth-token-group "Research Assessor" store -p "$id" -c "$column" -d CastorPlaceholder --file-extension .txt
+    done
+  done
+  pepcli --oauth-token-group "Access Administrator" ama cgar remove ShortPseudonyms "Research Assessor" write
+
+  # Returns the participant's short pseudonyms as a JSON object mapping columns to values
+  stored_short_pseudonyms() {
+    pepcli --oauth-token-group "Research Assessor" list -p "$1" -C ShortPseudonyms | jq --compact-output '.[0].data'
+  }
+
+  shadow_entries=()
+  for id in "${registered_ids[@]}"; do
+    pepcli --oauth-token-group "Research Assessor" register ensure-complete "$id"
+    stored="$(stored_short_pseudonyms "$id")"
+    for column in "${generated_columns[@]}"; do
+      definition="$(jq --compact-output --arg column "$column" '.[] | select(.column == $column)' <<< "$short_pseudonyms")"
+      prefix="$(jq --raw-output .prefix <<< "$definition")"
+      length="$(jq --raw-output .length <<< "$definition")"
+      value="$(jq --raw-output --arg column "$column" '.[$column] // empty' <<< "$stored")"
+      # Generated short pseudonyms consist of the prefix, the configured number of digits, and two check digits
+      [[ "$value" =~ ^${prefix}[0-9]{$((length + 2))}$ ]] || fail "Participant $id has invalid short pseudonym \"$value\" in column $column"
+      shadow_entries+=("$id;$column:$value")
+    done
+    for column in "${castor_columns[@]}"; do
+      value="$(jq --raw-output --arg column "$column" '.[$column]' <<< "$stored")"
+      [ "$value" = CastorPlaceholder ] || fail "Registration replaced participant $id's Castor short pseudonym in column $column"
+    done
+
+    # Completing a complete registration changes nothing
+    pepcli --oauth-token-group "Research Assessor" register ensure-complete "$id"
+    [ "$(stored_short_pseudonyms "$id")" = "$stored" ] || fail "Repeated registration completion changed participant $id's short pseudonyms"
+  done
+
+  duplicates="$(printf '%s\n' "${shadow_entries[@]}" | cut -d: -f2 | sort | uniq --repeated)"
+  [ -z "$duplicates" ] || fail "Registration generated duplicate short pseudonyms: $duplicates"
+
+  # The Registration Server also stores the short pseudonyms in its shadow administration
+  shadow="$(execute . "$BUILD_DIR/cpp/pep/apps/$BUILD_MODE/pepDumpShadowAdministration" --loglevel "$CLIENT_LOGLEVEL" dump ShadowAdministration.key registrationserver/ShadowShortPseudonyms.sqlite)"
+  for entry in "${shadow_entries[@]}"; do
+    grep --quiet --fixed-strings --line-regexp "$entry" <<< "$shadow" || fail "Shadow administration lacks entry $entry"
+  done
+
+  # Delete the short pseudonyms, so that later tests (also in reruns on the same data) don't find them
+  pepcli --oauth-token-group "Access Administrator" ama cgar create ShortPseudonyms "Research Assessor" write
+  for id in "${registered_ids[@]}"; do
+    for column in "${castor_columns[@]}" "${generated_columns[@]}"; do
+      pepcli --oauth-token-group "Research Assessor" delete -p "$id" -c "$column"
+    done
+    remaining="$(pepcli --oauth-token-group "Research Assessor" list -p "$id" -C ShortPseudonyms | jq '[.[]?.data // {} | length] | add // 0')"
+    [ "$remaining" = 0 ] || fail "$remaining of participant $id's short pseudonyms were not deleted"
+  done
+  pepcli --oauth-token-group "Access Administrator" ama cgar remove ShortPseudonyms "Research Assessor" write
+fi
+
+####################
+
 if should_run_test file-extension; then
 
   FE_CONFIG='{
@@ -885,9 +959,14 @@ if should_run_test pseudonym-conversion; then
     jq -r ".[] | select(.data.\"pcData.id\"== \"$fromId\") | .$toType" "$PSEUDONYM_LIST_JSON"
   }
 
+  # Converts pseudonym $1 to type $2 (full type name) and prints just the result
+  convert_to() {
+    pepcli pseudonym convert "$1" --to "$2" | jq --exit-status --raw-output ".\"$2\""
+  }
+
   assert_equivalent_pp() {
     public_key() { echo "$1" | cut -d: -f3; }
-    stable_id() { pepcli pseudonym convert "$1" user; }
+    stable_id() { convert_to "$1" local-pseudonym; }
 
     assert_equal "$(public_key "$1")" "$(public_key "$2")"
     assert_equal "$(stable_id "$1")" "$(stable_id "$2")"
@@ -897,17 +976,24 @@ if should_run_test pseudonym-conversion; then
   LP=$(pcLookup ID_1 lp)
   UP=$(pcLookup ID_1 blp)
 
-  assert_equal "$(pepcli pseudonym convert "$PP" local-pseudonym)" "$LP"
-  assert_equal "$(pepcli pseudonym convert "$LP" local-pseudonym)" "$LP"
-  assert_equal "$(pepcli pseudonym convert "$UP" local-pseudonym)" "$LP"
+  assert_equal "$(convert_to "$PP" local-pseudonym)" "$LP"
+  assert_equal "$(convert_to "$LP" local-pseudonym)" "$LP"
+  assert_equal "$(convert_to "$UP" local-pseudonym)" "$LP"
 
-  assert_equal "$(pepcli pseudonym convert "$PP" brief-local-pseudonym)" "$UP"
-  assert_equal "$(pepcli pseudonym convert "$LP" brief-local-pseudonym)" "$UP"
-  assert_equal "$(pepcli pseudonym convert "$UP" brief-local-pseudonym)" "$UP"
+  assert_equal "$(convert_to "$PP" brief-local-pseudonym)" "$UP"
+  assert_equal "$(convert_to "$LP" brief-local-pseudonym)" "$UP"
+  assert_equal "$(convert_to "$UP" brief-local-pseudonym)" "$UP"
 
-  assert_equal "$(pepcli pseudonym convert "$PP" polymorphic-pseudonym)" "$PP"
-  assert_equivalent_pp "$(pepcli pseudonym convert "$LP" polymorphic-pseudonym)" "$PP"
-  assert_equivalent_pp "$(pepcli pseudonym convert "$UP" polymorphic-pseudonym)" "$PP"
+  assert_equal "$(convert_to "$PP" polymorphic-pseudonym)" "$PP"
+  assert_equivalent_pp "$(convert_to "$LP" polymorphic-pseudonym)" "$PP"
+  assert_equivalent_pp "$(convert_to "$UP" polymorphic-pseudonym)" "$PP"
+
+  # Multiple --to (also by abbreviation)
+  assert_equal "$(pepcli pseudonym convert "$PP" --to lp --to blp | jq --raw-output '."local-pseudonym" + " " + ."brief-local-pseudonym"')" "$LP $UP"
+
+  # Without --to, all types are reported
+  assert_equal "$(pepcli pseudonym convert "$UP" | jq --raw-output '."local-pseudonym" + " " + ."brief-local-pseudonym"')" "$LP $UP"
+  assert_equivalent_pp "$(pepcli pseudonym convert "$UP" | jq --raw-output '."polymorphic-pseudonym"')" "$PP"
 
   test_cleanup "$PC_CONFIG"
 fi
@@ -1424,3 +1510,133 @@ if should_run_test certificate-renewal; then
 fi
 
 ####################
+
+if should_run_test redaction; then
+  REDACTION_CONFIG='{
+    "columnGroups": [{
+      "name": "RedactionTestGroup",
+      "columns": [ "RedactionTest" ],
+      "cgars": { "Research Assessor": [ "read", "write" ] }
+    }]
+  }'
+
+  test_setup "$REDACTION_CONFIG"
+  
+  # Counts redaction cycles in "pepcli redact list --output-format json"
+  count_redactions() {
+    cli_output="$1"
+    echo "$cli_output" | jq '.data | length'
+  }
+
+  # Get (possibly non-empty) list of initial (previous) redaction cycles
+  initial_redaction_count="$(count_redactions "$(pepcli --oauth-token-group "Data Administrator" redact list --output-format json)")"
+  
+  # Fails if "pepcli redact list" doesn't produce the expected number of cycles
+  expect_redaction_count() {
+    when="$1"
+    expected="$2"
+    
+    cli_output="$(pepcli --oauth-token-group "Repository Manager" redact list --output-format json)"
+    count="$(count_redactions "$cli_output")"
+    if [ "$count" -ne "$expected" ]; then
+      >&2 echo "$when: expected $expected redactions but got $count. Initial count was $initial_redaction_count; output was:\n$cli_output"
+      return 1
+    fi
+  }
+  
+  # Validate access control
+  pepcli --oauth-token-group "Research Assessor" redact list && fail "Redaction cycles should not be listable by Research Assessor"
+  pepcli --oauth-token-group "Access Administrator" redact list && fail "Redaction cycles should not be listable by Access Administrator"
+  
+  # Create some history
+  pepcli --oauth-token-group "Research Assessor" store -p  "$TEST_PARTICIPANT" -c RedactionTest -d One
+  pepcli --oauth-token-group "Research Assessor" store -p  "$TEST_PARTICIPANT" -c RedactionTest -d Two
+  pepcli --oauth-token-group "Research Assessor" store -p  "$TEST_PARTICIPANT" -c RedactionTest -d Three
+  pepcli --oauth-token-group "Research Assessor" delete -p "$TEST_PARTICIPANT" -c RedactionTest
+  pepcli --oauth-token-group "Research Assessor" store -p  "$TEST_PARTICIPANT" -c RedactionTest -d Five
+
+  hist="$(pepcli --oauth-token-group "Data Administrator" history -p "$TEST_PARTICIPANT" -c RedactionTest)"
+  if [ "$(echo "$hist" | jq -r '.[].timestamp' | wc -l)" -ne 5 ]; then
+    fail "Didn't get expected five history entries in:\n$hist"
+  fi
+  if [ "$(echo "$hist" | jq -r '.[].redactedAt | select( . != null )' | wc -l)" -ne 0 ]; then
+    fail "Found redacted items in:\n$hist"
+  fi
+  
+  # Keep track of some version(ID)s
+  id_of_version_1="$(echo "$hist"        | jq -r '.[].id'        | head -n 1)"
+  id_of_version_5="$(echo "$hist"        | jq -r '.[].id'        | tail -n 1)"
+  timestamp_of_version_5="$(echo "$hist" | jq -r '.[].timestamp' | tail -n 1)"
+  
+  # Ensure that we can "pepcli get" the first version now (before it's redacted)
+  pepcli --oauth-token-group "Research Assessor" list -p "$TEST_PARTICIPANT" -c RedactionTest --ticket-out "$DEST_DIR/redaction-test.ticket.bin"
+  pepcli --oauth-token-group "Research Assessor" get --ticket "$DEST_DIR/redaction-test.ticket.bin" --id "$id_of_version_1" --output-file -
+  pepcli --oauth-token-group "Research Assessor" get --ticket "$DEST_DIR/redaction-test.ticket.bin" --id "$id_of_version_1" --metadata    -
+  
+  # (Try to) define/request a redaction cycle
+  pepcli --oauth-token-group "Research Assessor"  redact back-catalog && fail "Redaction cycle request should be denied to Research Assessor"
+  pepcli --oauth-token-group "Repository Manager" redact back-catalog && fail "Redaction cycle request should be denied to Repository Manager"
+  cycle_json="$(pepcli --oauth-token-group "Data Administrator" redact back-catalog --output-format json)"
+  cycle="$(echo "$cycle_json" | jq -r '.data.[0].ID')"
+  expect_redaction_count "First definition" "$(($initial_redaction_count + 1))"
+  
+  # (Try to) cancel the defined redaction cycle
+  pepcli --oauth-token-group "Research Assessor"  redact cancel "$cycle" && fail "Redaction cycle should not be cancellable by Research Assessor"
+  pepcli --oauth-token-group "Repository Manager" redact cancel "$cycle" && fail "Redaction cycle should not be cancellable by Repository Manager"
+  pepcli --oauth-token-group "Data Administrator" redact cancel "$cycle"
+  expect_redaction_count "After cancellation" "$initial_redaction_count" 
+
+  # Define/request a redaction cycle that we'll actually apply
+  cycle_json="$(pepcli --oauth-token-group "Data Administrator" redact back-catalog --output-format json)"
+  cycle="$(echo "$cycle_json" | jq -r '.data.[0].ID')"
+  expect_redaction_count "Second definition" "$(($initial_redaction_count + 1))"
+  
+  # (Try to) confirm/apply the redaction cycle
+  pepcli --oauth-token-group "Research Assessor"   redact confirm "$cycle" && fail "Redaction cycle confirmation should be denied to Research Assessor"
+  pepcli --oauth-token-group "Data Administrator"  redact confirm "$cycle" && fail "Redaction cycle confirmation should be denied to Data Administrator"
+  pepcli --oauth-token-group "Repository Manager"  redact confirm "$cycle"
+  
+  # (Immediately) try to get a redacted version
+  pepcli --oauth-token-group "Research Assessor" get --id "$id_of_version_1" --ticket "$DEST_DIR/redaction-test.ticket.bin" --output-file - && fail "Redacted cell version's data was accessible"
+  pepcli --oauth-token-group "Research Assessor" get --id "$id_of_version_1" --ticket "$DEST_DIR/redaction-test.ticket.bin" --metadata    - && fail "Redacted cell version's metadata was accessible"
+  
+  # Ensure that we can't do bogus things after cycle confirmation/application
+  pepcli --oauth-token-group "Repository Manager"  redact confirm "$cycle" && fail "Redaction cycle reconfirmation should fail"
+  pepcli --oauth-token-group "Data Administrator"  redact cancel  "$cycle" && fail "Redaction cycle cancellation after confirmation should fail"
+  pepcli --oauth-token-group "Data Administrator"  redact back-catalog     && fail "Redacted back catalog shouldn't be (re)redactable"
+  
+  # Ensure that (only) the latest cell version remained
+  hist="$(pepcli --oauth-token-group "Data Administrator" history -p "$TEST_PARTICIPANT" -c RedactionTest)"
+  unredacted="$(echo "$hist"  | jq -r '.[] | select( .redactedAt == null ) | .timestamp')"
+  if [ "$(echo "$unredacted" | wc -l)" -ne 1 ]; then
+    fail "Expected a single item to survive the redaction, but found history:\n$hist"
+  fi
+  if [ "$unredacted" != "$timestamp_of_version_5" ]; then
+    fail "Expected latest version to survive the redaction instead of $unredacted. History was:\n$hist"
+  fi
+  
+  content="$(pepcli --oauth-token-group "Research Assessor" get --ticket "$DEST_DIR/redaction-test.ticket.bin" --id "$id_of_version_5" --output-file -)"
+  if [ "$content" != "Five" ]; then
+    fail "Expected latest version (5) to have original content but got:\n$content"
+  fi
+
+  # Ensure that we can re-redact the back catalog after we create more history
+  pepcli --oauth-token-group "Research Assessor" store -p  "$TEST_PARTICIPANT" -c RedactionTest -d Six
+  cycle_json="$(pepcli --oauth-token-group "Data Administrator" redact back-catalog --output-format json)"
+  cycle="$(echo "$cycle_json" | jq -r '.data.[0].ID')"
+  pepcli --oauth-token-group "Repository Manager"  redact confirm "$cycle"
+  
+  hist="$(pepcli --oauth-token-group "Data Administrator" history -p "$TEST_PARTICIPANT" -c RedactionTest)"
+  unredacted="$(echo "$hist"  | jq -r '.[] | select( .redactedAt == null ) | .id')"
+  if [ "$(echo "$unredacted" | wc -l)" -ne 1 ]; then
+    fail "Redaction was survived by something other than a single version. History was:\n$hist"
+  fi
+  if [ "$unredacted" = "$id_of_version_5" ]; then
+    fail "Redaction was survived by outdated item $id_of_version_5. History was:\n$hist"
+  fi
+  
+  # Clean up
+  pepcli --oauth-token-group "Research Assessor" delete -p "$TEST_PARTICIPANT" -c RedactionTest
+  execute . rm "$DEST_DIR/redaction-test.ticket.bin"
+  test_cleanup "$REDACTION_CONFIG"
+fi

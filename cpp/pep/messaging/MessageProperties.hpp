@@ -9,6 +9,7 @@
 #include <compare>
 #include <cstdint>
 #include <ostream>
+#include <string>
 #include <utility>
 
 namespace pep::messaging {

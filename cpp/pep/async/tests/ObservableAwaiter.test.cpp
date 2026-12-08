@@ -4,8 +4,12 @@
 #include <pep/utils/TestError.hpp>
 
 #include <rxcpp/operators/rx-concat.hpp>
+#include <rxcpp/rx-lite.hpp>
 
 #include <gtest/gtest.h>
+
+#include <functional>
+#include <stdexcept>
 
 using namespace pep;
 
