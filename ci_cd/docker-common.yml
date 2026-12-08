@@ -6,7 +6,7 @@ variables:
 
   # This tag can be overwritten by the trigger in docker-build
   # Plus it may be changed in a commit from docker-build, so keep in this format
-  RUNNER_IMAGE_TAG: sha-68311a91079c2891ca2090488c5f849548f8b138
+  RUNNER_IMAGE_TAG: sha-ea60c435c46373c512fe997ee2a82c3f28d516f4
 
   DOCKER_BUILD_PROJECT: pep/docker-build
 
