@@ -21,6 +21,8 @@
 
 - core#2962: `pepcli pseudonym convert` no longer requires access to the subject associated with the pseudonym.
 
+- core#3010: `pepcli list` now outputs an empty array instead of an empty string when there are no results.
+
 - `pepcli list --format` now also accepts `json-compact`, like `pepcli ama query` and `pepcli user query`.
 
 - core#2911: `pepcli pseudonym convert` now takes the target type as `--to <type>` instead of as second positional argument, and can convert to multiple types at once by repeating `--to`; without `--to` it converts to all types. It prints the results under the name of their type, as JSON by default (`--format yaml|json|json-compact`), e.g. `{"local-pseudonym": "..."}`. Scripts that use `pepcli pseudonym convert <from> <to>` must switch to `--to`, and read the value from the JSON (e.g. with `jq --raw-output '."local-pseudonym"'`).
@@ -33,21 +35,26 @@
 
 - core#3000: Disposing a `Pep` weblib instance (e.g. `pep.delete()`) is now asynchronous.
 
+- core!2639: The weblib now uses `wss://` on `https:` pages and `ws://` otherwise (including on Node.js), overridable with the new `secureWebsocket` option of `Pep.create`. This replaces the build-time `PEP_WEBLIB_USE_WSS` CMake option.
+
 - core!2595: Weblib `pep.listColumns()` and `pep.listSubjectGroups()` now return all (column/subject) groups the user has any access to, with their access `modes`, instead of only readable/accessible ones.
 
 - core#2313: Added `pepcli redact` suite of commands, which irrecoverably remove cell versions from the repository.
 
 - core#2964: Release builds now support `--loglevel` below `info`. The weblib now has a parameter to set the loglevel on initialization, defaulting to `info`.
 
+- ops#483: Security hardening: the Apache image's Shibboleth configuration (`protocols.xml`) now only enables SAML 2.0 HTTP-POST login and Local Logout. We disabled various features that we did not use.
+
 **MANUAL CHANGES REQUIRED**:
 
 - core!2527: For projects using nginx (e.g. for s3proxy), modify `etc/params/proxy` to change `proxy_set_header Host $host;` to `proxy_set_header Host $http_host;` (or just replace by the version in pep/core>).
 - core#2313: Add a `"StorageFile": "StorageFacility.sqlite"` configuration setting to `StorageFacility.json`.
+  In containerized or virtualized environments, make sure that this file is stored in a persistent location
+  (e.g. by using an absolute path pointing into a mounted volume, since relative paths are resolved against the directory of `StorageFacility.json`).
 - core#2313: Ensure that `StorageFacility.sqlite` is included in backups.
+  Always restore it together with the Storage Facility's `meta` directory (`StoragePath`) from the same backup point.
 
 ## Release 1.8
-
-- core#3010: `pepcli list` now outputs an empty array instead of an empty string when there are no results.
 
 - Fixed `pepcli pull --export yaml` to now actually export the data to a yaml file.
 
