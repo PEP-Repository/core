@@ -321,7 +321,7 @@ rxcpp::observable<HTTPResponse> OAuthProvider::handleAuthorizationRequest(HTTPRe
       body << "<a href=\"" << linkUri << "\">" << description << "</a><br>";
     }
     body << "</body></html>";
-    return rxcpp::rxs::just(HTTPResponse("200 OK", std::move(body).str()));
+    return rxcpp::rxs::just(MakeHttpResponse("200 OK", std::move(body).str(), "text/html"));
   }
   const std::string& primaryUid = (*primaryUidIt).value;
   const std::string& humanReadableUid = (*humanReadableUidIt).value;
@@ -451,7 +451,7 @@ rxcpp::observable<HTTPResponse> OAuthProvider::handleAuthorizationRequest(HTTPRe
           body << "<option>" << g << "</option>";
         }
         body << EndGroupSelectionTemplate;
-        return HTTPResponse("200 OK", std::move(body).str());
+        return MakeHttpResponse("200 OK", std::move(body).str(), "text/html");
       }
     }
 
