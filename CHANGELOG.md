@@ -8,6 +8,8 @@
 
 - core#3060: Rejected certificates are now logged in their entirety (instead of only logging the public key).
 
+- core#2968: Reduced severity of Storage Facility logging about unknown headers received in S3 responses. Also stopped SF from logging about some headers that we know that (some) S3 facilities produce.
+
 ---------------
 *Past changes, do not edit (except by person doing release):*
 
