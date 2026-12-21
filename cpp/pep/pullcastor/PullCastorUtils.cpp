@@ -44,7 +44,7 @@ Timestamp ParseCastorDateTime(const boost::property_tree::ptree& datetimeObject)
   const std::string& datestring = datetimeObject.get<std::string>("date");
 
   local_seconds datetime;
-  //date/tz.hpp doesn't handle the fractional second part well, so we strip it off
+  //date/tz.h doesn't handle the fractional second part well, so we strip it off
   ParseDateTime(datestring.substr(0, datestring.find('.')), "%F %T", datetime);
 
   // timezone: e.g. "Europe/Amsterdam"
