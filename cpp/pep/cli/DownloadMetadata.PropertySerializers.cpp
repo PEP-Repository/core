@@ -44,15 +44,14 @@ cli::RecordDescriptor PropertySerializer<cli::RecordDescriptor>::read(const boos
   auto participant = DeserializeProperties<cli::ParticipantIdentifier>(source, "participant", context);
   auto column = DeserializeProperties<std::string>(source, "column", context);
   auto blindingTimestamp = DeserializeProperties<Timestamp>(source, "timestamp", context); // Not named "blinding-timestamp" or the likes to keep key name backward compatible
-  auto payloadBlindingTimestamp = DeserializeProperties<std::optional<Timestamp>>(source, "payload-blinding-timestamp", context);
-  return cli::RecordDescriptor(participant, column, blindingTimestamp, payloadBlindingTimestamp);
+  // Ignore std::optional<Timestamp> that may be stored under key "payload-blinding-timestamp": see https://gitlab.pep.cs.ru.nl/pep/ppp-config/-/work_items/238#note_72171
+  return cli::RecordDescriptor(participant, column, blindingTimestamp);
 }
 
 void PropertySerializer<cli::RecordDescriptor>::write(boost::property_tree::ptree& destination, const cli::RecordDescriptor& value) const {
   SerializeProperties(destination, "participant", value.getParticipant());
   SerializeProperties(destination, "column", value.getColumn());
   SerializeProperties(destination, "timestamp", value.getBlindingTimestamp()); // Not named "blinding-timestamp" or the likes to keep key name backward compatible
-  SerializeProperties(destination, "payload-blinding-timestamp", value.getPayloadBlindingTimestamp());
 }
 
 cli::RecordState PropertySerializer<cli::RecordState>::read(const boost::property_tree::ptree& source, const DeserializationContext& context) const {
