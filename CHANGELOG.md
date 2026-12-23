@@ -10,6 +10,8 @@
 
 - core#2968: Reduced severity of Storage Facility logging about unknown headers received in S3 responses. Also stopped SF from logging about some headers that we know that (some) S3 facilities produce.
 
+- core#3078: Storage Facility now returns an error instead of an empty stream to clients that request a (data payload) page that cannot be found in the backing (e.g. S3) storage.
+
 ---------------
 *Past changes, do not edit (except by person doing release):*
 

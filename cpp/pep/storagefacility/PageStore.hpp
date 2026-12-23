@@ -15,6 +15,15 @@ namespace prometheus {
 
 namespace pep
 {
+  class PageNotFoundException : public std::runtime_error {
+  private:
+    std::string path_;
+
+  public:
+    explicit PageNotFoundException(std::string path);
+    const std::string& path() const noexcept { return path_; }
+  };
+
   // interface to store and retrieve pages
   class PageStore
   {
@@ -22,7 +31,7 @@ namespace pep
     virtual ~PageStore() = default;
 
     // returns either one string (when the page was found) or
-    // an empty observable (when the page does not exist).
+    // raises a PageNotFoundException when the page does not exist.
     virtual messaging::MessageSequence get(
         const std::string& path) = 0;
 
