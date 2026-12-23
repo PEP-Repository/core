@@ -47,52 +47,6 @@ namespace {
 
 const std::string LogTag("DownloadProcessor");
 
-rxcpp::observable<std::shared_ptr<std::vector<std::optional<Timestamp>>>> GetPayloadEntryBlindingTimestamps(std::shared_ptr<CoreClient> client, std::shared_ptr<SignedTicket2> ticket, const VectorOfVectors<std::shared_ptr<EnumerateResult>>& metaEntries) {
-  // Collect (IDs of) entries containing original payload
-  std::vector<std::string> payloadIds;
-  auto metaIndices = std::make_shared<std::vector<size_t>>(); // positions correspond with payload(Id)s; values are indices in "metaEntries"
-  auto m = metaEntries.begin();
-  for (size_t i = 0U; i < metaEntries.size(); ++i, ++m) {
-    assert(m != metaEntries.end());
-    const auto& metadata = (*m)->metadata;
-    if (metadata.getOriginalPayloadEntryId().has_value()) {
-      payloadIds.emplace_back(*metadata.getOriginalPayloadEntryId());
-      metaIndices->emplace_back(i);
-    }
-  }
-  assert(m == metaEntries.end());
-
-  // Don't perform network calls if there's nothing to retrieve
-  if (payloadIds.empty()) {
-    auto result = std::make_shared<std::vector<std::optional<Timestamp>>>();
-    result->resize(metaEntries.size());
-    return rxcpp::observable<>::just(result);
-  }
-
-  // If we're here, the "metaEntries" contains at least one entry that represents a metadata-only update, so we
-  // retrieve original payload entries from the server and extract their timestamps.
-  return client->enumerateDataByIds(payloadIds, ticket)
-    .concat()
-    .map([](const std::shared_ptr<EnumerateResult>& payloadEntry) {
-    if (payloadEntry->metadata.getOriginalPayloadEntryId().has_value()) {
-      throw std::runtime_error("Received a metadata-only update entry from server, but expected a payload-bearing entry");
-    }
-    return payloadEntry->metadata.getBlindingTimestamp();
-      })
-    .op(RxToVector())
-    .map([metaCount = metaEntries.size(), metaIndices](std::shared_ptr<std::vector<Timestamp>> payloadTimestamps) { // Match timestamps to items in "metaEntries" vector
-        if (payloadTimestamps->size() != metaIndices->size()) {
-          throw std::runtime_error("Received an unexpected number of RetrieveResults from payload entry retrieval");
-        }
-        auto result = std::make_shared<std::vector<std::optional<Timestamp>>>();
-        result->resize(metaCount);
-        for (auto [metaIndex, timestamp] : views::zip(*metaIndices, *payloadTimestamps)) {
-          (*result)[metaIndex] = timestamp;
-        }
-        return result;
-      });
-}
-
 }
 
 
@@ -116,12 +70,11 @@ rxcpp::observable<FakeVoid> DownloadProcessor::update(std::shared_ptr<CoreClient
   ctx->client = client;
   ctx->options = options;
 
-  auto progress = Progress::Create(5U, onCreateProgress);
+  auto progress = Progress::Create(4U, onCreateProgress);
   auto self = SharedFrom(*this);
 
   return this->requestTicket(progress, ctx)
     .flat_map([self, progress, ctx](std::shared_ptr<IndexedTicket2> ticket) { return self->listFiles(progress, ctx); })
-    .flat_map([self, progress, ctx](std::shared_ptr<VectorOfVectors<std::shared_ptr<EnumerateResult>>> metas) { return self->locateFileContents(progress, ctx, metas); })
     .tap([self, progress, ctx](std::shared_ptr<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>> downloads) { self->prepareLocalData(progress, downloads, ctx->options.assumePristine); })
     .flat_map([self, progress, ctx](std::shared_ptr<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>> downloads) {return self->retrieveFromServer(progress, ctx, downloads); })
     .op(RxSubsequently([progress]() {progress->advanceToCompletion(); }))
@@ -145,51 +98,29 @@ rxcpp::observable<std::shared_ptr<IndexedTicket2>> DownloadProcessor::requestTic
       });
 }
 
-rxcpp::observable<std::shared_ptr<VectorOfVectors<std::shared_ptr<EnumerateResult>>>> DownloadProcessor::listFiles(std::shared_ptr<Progress> progress, std::shared_ptr<Context> ctx) {
+rxcpp::observable<std::shared_ptr<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>>> DownloadProcessor::listFiles(std::shared_ptr<Progress> progress, std::shared_ptr<Context> ctx) {
   progress->advance("Listing files");
   return ctx->client->enumerateData(ctx->ticket->getTicket())
-    .op(RxToVectorOfVectors());
-}
+    .reduce(
+      std::make_shared<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>>(),
+      [](std::shared_ptr<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>> results, std::vector<std::shared_ptr<EnumerateResult>> metas) {
+        for (auto entry : metas) {
+          ParticipantIdentifier id(
+            entry->localPseudonyms->polymorphic,
+            *entry->accessGroupPseudonym);
+          auto emplaced = results->emplace(
+            RecordDescriptor(id, entry->column, entry->metadata.getBlindingTimestamp(), entry->metadata.extra()),
+            std::move(entry));
+          if (!emplaced.second) {
+            const RecordDescriptor& key = emplaced.first->first;
+            throw std::runtime_error(std::format("Received duplicate entry for participant {}, column {}",
+              key.getParticipant().getLocalPseudonym().text(), key.getColumn()));
+          }
+        }
 
-rxcpp::observable<std::shared_ptr<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>>> DownloadProcessor::locateFileContents(
-  std::shared_ptr<Progress> progress, std::shared_ptr<Context> ctx, std::shared_ptr<VectorOfVectors<std::shared_ptr<EnumerateResult>>> metas) {
-  progress->advance("Locating file contents");
-  return GetPayloadEntryBlindingTimestamps(ctx->client, ctx->ticket->getTicket(), *metas) // Get (blinding) timestamps when payloads for these EnumerateResults were originally uploaded
-    .map([metas](std::shared_ptr<std::vector<std::optional<Timestamp>>> payloadTimestamps) { // Convert vector<>s to unordered_map<> for speedy lookup
-    auto mapped = std::make_shared<std::unordered_map<RecordDescriptor, std::shared_ptr<EnumerateResult>>>();
-    mapped->reserve(metas->size());
-
-    assert(metas->size() == payloadTimestamps->size());
-    auto m = metas->begin(), mend = metas->end();
-    auto t = payloadTimestamps->begin();
-
-    while (m != mend) {
-      assert(t != payloadTimestamps->end());
-      std::shared_ptr<EnumerateResult> entry = *m;
-      const std::optional<Timestamp>& payloadTimestamp = *t;
-
-      ParticipantIdentifier id(
-        entry->localPseudonyms->polymorphic,
-        *entry->accessGroupPseudonym);
-      auto emplaced = mapped->emplace(
-        RecordDescriptor(id, entry->column, entry->metadata.getBlindingTimestamp(), entry->metadata.extra(), payloadTimestamp),
-        std::move(entry));
-      if (!emplaced.second) {
-        const RecordDescriptor& key = emplaced.first->first;
-        throw std::runtime_error(std::format("Received duplicate entry for participant {}, column {}",
-          key.getParticipant().getLocalPseudonym().text(), key.getColumn()));
+        return results;
       }
-
-      ++m;
-      ++t;
-    }
-
-    assert(m == mend);
-    assert(t == payloadTimestamps->end());
-
-    metas->clear(); // RX keeps the "metas" shared_ptr alive for longer than we need it, so we release memory by getting rid of the EnumerateResult instances
-    return mapped;
-      });
+    );
 }
 
 void DownloadProcessor::prepareLocalData(

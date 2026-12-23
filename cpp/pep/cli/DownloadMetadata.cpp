@@ -91,19 +91,12 @@ ParticipantIdentifier::ParticipantIdentifier(const PolymorphicPseudonym& polymor
   }
 }
 
-RecordDescriptor::RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::optional<Timestamp>& payloadBlindingTimestamp)
-  : participant_(participant), column_(column), blindingTimestamp_(blindingTimestamp), payloadBlindingTimestamp_(payloadBlindingTimestamp) {
+RecordDescriptor::RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp)
+  : participant_(participant), column_(column), blindingTimestamp_(blindingTimestamp) {
 }
 
-RecordDescriptor::RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::map<std::string, MetadataXEntry>& extra, const std::optional<Timestamp>& payloadBlindingTimestamp)
-  : participant_(participant), column_(column), blindingTimestamp_(blindingTimestamp), payloadBlindingTimestamp_(payloadBlindingTimestamp), extra_(extra) {
-}
-
-const Timestamp& RecordDescriptor::getPayloadBlindingTimestamp() const noexcept {
-  if (payloadBlindingTimestamp_.has_value()) {
-    return *payloadBlindingTimestamp_;
-  }
-  return blindingTimestamp_;
+RecordDescriptor::RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::map<std::string, MetadataXEntry>& extra)
+  : participant_(participant), column_(column), blindingTimestamp_(blindingTimestamp), extra_(extra) {
 }
 
 CheckedFileName RecordDescriptor::getFileName(bool includingExtension) const {

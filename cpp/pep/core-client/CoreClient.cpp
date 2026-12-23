@@ -250,8 +250,8 @@ void CoreClient::Builder::initialize(
       this->setKeysFilePath(keysFile);
       // ...and try to load previously persisted keys from it
       if (exists(keysFile)) {
-        Configuration keysConfig = Configuration::FromFile(keysFile);
         try {
+          Configuration keysConfig = Configuration::FromFile(keysFile);
           EnrolledPartyKeys enrolledPartyKeys = keysConfig.get<EnrolledPartyKeys>("");
           if (!enrolledPartyKeys.dataKey || !enrolledPartyKeys.pseudonymKey) {
             throw std::runtime_error("Missing keys");
@@ -263,6 +263,9 @@ void CoreClient::Builder::initialize(
           }
         } catch (const UnsupportedEnrollmentSchemeError& ex) {
           PEP_LOG(LogTag, Severity::Info) << "Skipped loading keys file from a different version (" << ex.what() << ")";
+        }
+        catch (const std::exception& ex) {
+          PEP_LOG(LogTag, Severity::Info) << "Skipped loading keys file because an error occured while reading it (" << ex.what() << ")";
         }
       }
       else {

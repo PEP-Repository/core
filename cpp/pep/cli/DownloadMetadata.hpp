@@ -42,17 +42,15 @@ private:
   ParticipantIdentifier participant_;
   std::string column_;
   Timestamp blindingTimestamp_;
-  std::optional<Timestamp> payloadBlindingTimestamp_;
   std::map<std::string, MetadataXEntry> extra_;
 
 public:
-  RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::optional<Timestamp>& payloadBlindingTimestamp = std::nullopt);
-  RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::map<std::string, MetadataXEntry>& extra, const std::optional<Timestamp>& payloadBlindingTimestamp = std::nullopt);
+  RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp);
+  RecordDescriptor(const ParticipantIdentifier& participant, const std::string& column, const Timestamp& blindingTimestamp, const std::map<std::string, MetadataXEntry>& extra);
 
   const ParticipantIdentifier& getParticipant() const noexcept { return participant_; }
   const std::string& getColumn() const noexcept { return column_; }
   const Timestamp& getBlindingTimestamp() const noexcept { return blindingTimestamp_; }
-  const Timestamp& getPayloadBlindingTimestamp() const noexcept;
 
   CheckedFileName getFileName(bool includingExtension = true) const;
   const std::map<std::string, MetadataXEntry>& getExtra() const noexcept { return extra_; }
